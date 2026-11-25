@@ -330,6 +330,7 @@ const EditExpenseTransaction = () => {
                     external_branch_id: Number(shop.id || expenseTransaction.shop_id),
                     branch_name: shop.shop_name || `Branch ${expenseTransaction.shop_id}`,
                     external_expense_id: Number(expenseTransaction.id),
+                    external_expense_item_id: Number(expenseTransaction.expense_id),
                     external_chart_account_id: chartAccountId,
                     chart_account_name: chartAccountName,
                     expense_name: expenseTransaction.expense_name,

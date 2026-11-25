@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from "uuid";
 import accountingApi, { fetchAllAccountingPages } from "./accountingApi";
 
 const source = process.env.REACT_APP_ACCOUNTING_SOURCE || "bakingstore-branch-1";
+const masterSource = process.env.REACT_APP_ACCOUNTING_MASTER_SOURCE || "bakingstore";
 
 const CentralExpenseService = {
     source,
@@ -27,6 +28,7 @@ const CentralExpenseService = {
         const response = await accountingApi.post("/integrations/expenses", {
             ...payload,
             source,
+            master_source: masterSource,
             idempotency_key: payload.record_payment
                 ? (payload.idempotency_key || this.newIdempotencyKey())
                 : undefined,
