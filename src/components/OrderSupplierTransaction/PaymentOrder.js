@@ -358,6 +358,10 @@ const PaymentOrder = () => {
 
         if (modeOfPaymentPo.payment_type_po_id == 0) {
             errors.payment_type_po_id = "Account is Required!";
+        } else if (selectedPaymentAccount && paymentAccountAvailableBalance(selectedPaymentAccount) <= 0) {
+            errors.payment_type_po_id = selectedPaymentMethod?.type === 'credit_card'
+                ? "This account has no available credit."
+                : "This account has no available balance.";
         }
         if (modeOfPaymentPo.amount == 0) {
             errors.amount = "Amount is Required!";
@@ -479,7 +483,15 @@ const PaymentOrder = () => {
         return normalizedValue !== '' && normalizedValue !== '0';
     };
 
-    const paymentAccountLabel = (payment) => {
+    const paymentAccountAvailableBalance = (payment) => {
+        const rawBalance = payment?.kind === 'credit_card'
+            ? (payment?.available_credit ?? payment?.available_balance)
+            : (payment?.available_balance ?? payment?.current_balance);
+        const balance = Number(rawBalance ?? 0);
+        return Number.isFinite(balance) ? Math.max(0, balance) : 0;
+    };
+
+    const paymentAccountLabel = (payment, includeAvailability = true) => {
         if (payment.kind === 'credit_card') {
             const institutionName = String(payment.institution?.name || payment.bank_name || '').trim();
             let description = String(payment.description || payment.name || payment.account_name || '').trim();
@@ -494,14 +506,14 @@ const PaymentOrder = () => {
             }
 
             const primaryLabel = [institutionName, description].filter(hasDisplayValue).join(' - ');
-            const availableCredit = payment.available_credit ?? payment.available_balance;
+            const availableCredit = paymentAccountAvailableBalance(payment);
             return [
                 primaryLabel,
                 accountHolder,
                 payment.masked_account_number || payment.account_number,
-                availableCredit !== null && availableCredit !== undefined
-                    ? `Available ${numberFormat(Number(availableCredit))}`
-                    : '',
+                includeAvailability && availableCredit > 0
+                    ? `Available credit ${numberFormat(availableCredit)}`
+                    : includeAvailability ? 'No available credit' : '',
             ]
                 .filter(hasDisplayValue)
                 .filter((value, index, entries) => entries.findIndex((candidate) => String(candidate).trim().toLowerCase() === String(value).trim().toLowerCase()) === index)
@@ -517,11 +529,12 @@ const PaymentOrder = () => {
             .filter((value, index, entries) => entries.findIndex((candidate) => String(candidate).trim().toLowerCase() === String(value).trim().toLowerCase()) === index)
             .join(' · ') || 'Payment';
 
-        const showsAvailableBalance = ['bank_transfer', 'e_wallet'].includes(selectedPaymentMethod?.type);
-        const availableBalance = payment.available_balance ?? payment.current_balance;
+        const availableBalance = paymentAccountAvailableBalance(payment);
 
-        return showsAvailableBalance && availableBalance !== null && availableBalance !== undefined
-            ? `${accountLabel} · Available ${numberFormat(Number(availableBalance))}`
+        return includeAvailability
+            ? `${accountLabel} · ${availableBalance > 0
+                ? `Available balance ${numberFormat(availableBalance)}`
+                : 'No available balance'}`
             : accountLabel;
     };
 
@@ -537,18 +550,15 @@ const PaymentOrder = () => {
     const availablePaymentAccounts = paymentTypePoList.filter((account) => (
         (accountKindsByMethod[selectedPaymentMethod?.type] || []).includes(account.kind)
     ));
-    const selectedAccountAvailableBalance = Number(
-        selectedPaymentAccount?.available_credit
-        ?? selectedPaymentAccount?.available_balance
-        ?? modeOfPaymentDTO.balance
-        ?? 0
-    );
-    const maximumPaymentAmount = selectedPaymentMethod?.type === 'credit_card'
+    const selectedAccountAvailableBalance = selectedPaymentAccount
+        ? paymentAccountAvailableBalance(selectedPaymentAccount)
+        : 0;
+    const maximumPaymentAmount = selectedPaymentAccount
         ? Math.min(Number(modeOfPaymentDTO.balance || 0), selectedAccountAvailableBalance)
-        : Number(modeOfPaymentDTO.balance || 0);
-    const amountHelperText = selectedPaymentMethod?.type === 'credit_card' && selectedPaymentAccount
-        ? `Order balance: ${numberFormat(modeOfPaymentDTO.balance || 0)} · Available credit: ${numberFormat(selectedAccountAvailableBalance)}`
-        : `Maximum balance: ${numberFormat(modeOfPaymentDTO.balance || 0)}`;
+        : 0;
+    const amountHelperText = !selectedPaymentAccount
+        ? 'Select a funded account to see the maximum payment.'
+        : `Order balance: ${numberFormat(modeOfPaymentDTO.balance || 0)} · ${selectedPaymentMethod?.type === 'credit_card' ? 'Available credit' : 'Available balance'}: ${numberFormat(selectedAccountAvailableBalance)}`;
 
 
 
@@ -639,13 +649,14 @@ const PaymentOrder = () => {
                                 id="payment-account-select"
                                 onChange={handlePaymentTypeChange}
                                 getOptionLabel={paymentAccountLabel}
+                                getOptionDisabled={(option) => paymentAccountAvailableBalance(option) <= 0}
                                 isOptionEqualToValue={(option, value) => Number(option.id) === Number(value.id)}
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
                                         label="Account"
                                         error={Boolean(formErrors.payment_type_po_id)}
-                                        helperText={formErrors.payment_type_po_id}
+                                        helperText={formErrors.payment_type_po_id || 'Accounts with no available balance are disabled.'}
                                     />
                                 )}
                             />
@@ -776,7 +787,7 @@ const PaymentOrder = () => {
                             return (
                             <TableRow key={row.id} hover>
                                 <TableCell>
-                                    <strong>{paymentAccountLabel(row)}</strong>
+                                    <strong>{paymentAccountLabel(row, false)}</strong>
                                     {row.status === 'voided' && (
                                         <Typography variant="caption" display="block" color="error.main">Voided</Typography>
                                     )}

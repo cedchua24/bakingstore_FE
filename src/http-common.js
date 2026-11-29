@@ -1,7 +1,9 @@
 import axios from "axios";
+import appConfig from "./config/appConfig";
+
 export default axios.create({
   withCredentials: true,
-  baseURL: "http://127.0.0.1:8000/",
+  baseURL: appConfig.operationsApiUrl,
   headers: {
     "Content-type": "application/json",
     "Accept": "application/json",
@@ -12,4 +14,3 @@ export default axios.create({
 // axios.defaults.withCredentials = true;
 // axios.defaults.headers.post['Content-Type'] = 'application/json';
 // axios.defaults.headers.post['Accept'] = 'application/json';
-// axios.defaults.baseURL = "http://localhost:8000";

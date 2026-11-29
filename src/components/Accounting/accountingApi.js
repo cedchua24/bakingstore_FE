@@ -1,8 +1,12 @@
 import axios from "axios";
+import appConfig from "../../config/appConfig";
 
 export const ACCOUNTING_TOKEN_KEY = "accounting_auth_token";
+export const ACCOUNTING_BRANCH_CONTEXT_KEY = "accounting_branch_context";
 const BAKINGSTORE_TOKEN_KEY = "auth_token";
-const ACCOUNTING_API_URL = process.env.REACT_APP_ACCOUNTING_API_URL || "http://127.0.0.1:8081/api";
+const ACCOUNTING_API_URL = appConfig.accountingApiUrl;
+export const ACCOUNTING_SOURCE = appConfig.accountingSource;
+export const ACCOUNTING_EXTERNAL_BRANCH_ID = appConfig.accountingExternalBranchId;
 let accountingSessionRequest = null;
 
 const accountingApi = axios.create({
@@ -13,6 +17,10 @@ const accountingApi = axios.create({
 accountingApi.interceptors.request.use((config) => {
     const token = localStorage.getItem(ACCOUNTING_TOKEN_KEY);
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    config.headers["X-Accounting-Source"] = ACCOUNTING_SOURCE;
+    if (ACCOUNTING_EXTERNAL_BRANCH_ID) {
+        config.headers["X-External-Branch-Id"] = ACCOUNTING_EXTERNAL_BRANCH_ID;
+    }
     return config;
 });
 
@@ -21,15 +29,36 @@ accountingApi.interceptors.response.use(
     (error) => {
         if (error.response?.status === 401) {
             localStorage.removeItem(ACCOUNTING_TOKEN_KEY);
+            localStorage.removeItem(ACCOUNTING_BRANCH_CONTEXT_KEY);
             window.dispatchEvent(new Event("accounting-session-expired"));
         }
         return Promise.reject(error);
     }
 );
 
+export const verifyAccountingBranch = async () => {
+    try {
+        const response = await accountingApi.get("/integrations/shop-branch");
+        const context = response.data;
+        if (!context?.accepted || !context?.accounting_branch?.id) {
+            throw new Error("Central Accounting did not accept this shop branch.");
+        }
+
+        localStorage.setItem(ACCOUNTING_BRANCH_CONTEXT_KEY, JSON.stringify(context));
+        window.dispatchEvent(new CustomEvent("accounting-branch-verified", { detail: context }));
+        return context;
+    } catch (error) {
+        localStorage.removeItem(ACCOUNTING_BRANCH_CONTEXT_KEY);
+        throw error;
+    }
+};
+
 export const ensureAccountingSession = async () => {
     const currentToken = localStorage.getItem(ACCOUNTING_TOKEN_KEY);
-    if (currentToken) return currentToken;
+    if (currentToken) {
+        await verifyAccountingBranch();
+        return currentToken;
+    }
 
     const bakingStoreToken = localStorage.getItem(BAKINGSTORE_TOKEN_KEY);
     if (!bakingStoreToken) return null;
@@ -39,12 +68,18 @@ export const ensureAccountingSession = async () => {
             .post("/integrations/bakingstore/session", {}, {
                 headers: { Authorization: `Bearer ${bakingStoreToken}` },
             })
-            .then((response) => {
+            .then(async (response) => {
                 const token = response.data?.token;
                 if (!token) throw new Error("Central Accounting did not return an access token.");
                 localStorage.setItem(ACCOUNTING_TOKEN_KEY, token);
+                await verifyAccountingBranch();
                 window.dispatchEvent(new Event("accounting-session-connected"));
                 return token;
+            })
+            .catch((error) => {
+                localStorage.removeItem(ACCOUNTING_TOKEN_KEY);
+                localStorage.removeItem(ACCOUNTING_BRANCH_CONTEXT_KEY);
+                throw error;
             })
             .finally(() => {
                 accountingSessionRequest = null;

@@ -746,6 +746,12 @@ const FinalizeShopOrder = () => {
 
         const institutionName = String(paymentAccount.institution?.name || paymentAccount.bank_name || '').trim();
         let accountName = String(paymentAccount.name || paymentAccount.account_name || '').trim();
+        const holderName = String(
+            paymentAccount.user_account?.name
+            || paymentAccount.userAccount?.name
+            || paymentAccount.account_holder_name
+            || ''
+        ).trim();
 
         if (institutionName && accountName.toLowerCase() === institutionName.toLowerCase()) {
             accountName = '';
@@ -757,9 +763,25 @@ const FinalizeShopOrder = () => {
             accountName = accountName.slice(institutionName.length + 1).trim();
         }
 
+        const genericAccountNames = new Set([
+            'cash account',
+            'bank account',
+            'checking account',
+            'credit card',
+            'e-wallet',
+            'e wallet',
+            'financial account',
+        ]);
+        const customAccountName = genericAccountNames.has(accountName.toLowerCase()) ? '' : accountName;
+        const distinctHolderName = holderName
+            && holderName.toLowerCase() !== customAccountName.toLowerCase()
+            ? holderName
+            : '';
+
         return [
             institutionName,
-            accountName,
+            customAccountName,
+            distinctHolderName,
             paymentAccount.masked_account_number || paymentAccount.account_number,
         ]
             .filter(hasDisplayValue)
@@ -788,10 +810,18 @@ const FinalizeShopOrder = () => {
 
     const compatiblePaymentAccounts = branchPaymentAccounts.filter((account) => {
         if (!selectedPaymentTerm) return true;
-        if (selectedPaymentTerm.type === 'cash') return account.kind === 'cash';
-        if (selectedPaymentTerm.type === 'e_wallet') return account.kind === 'e_wallet';
-        if (selectedPaymentTerm.type === 'bank_transfer') return ['bank_account', 'checking_account', 'e_wallet'].includes(account.kind);
-        return account.kind !== 'credit_card';
+
+        const fallbackCompatibleKinds = {
+            cash: ['cash'],
+            e_wallet: ['e_wallet'],
+            bank_transfer: ['bank_account', 'checking_account'],
+            cheque: ['checking_account'],
+        };
+        const compatibleKinds = Array.isArray(selectedPaymentTerm.compatible_funding_account_kinds)
+            ? selectedPaymentTerm.compatible_funding_account_kinds
+            : (fallbackCompatibleKinds[selectedPaymentTerm.type] || []);
+
+        return compatibleKinds.includes(account.kind);
     });
 
     const transactionVipCustomers = Array.isArray(shopOrderTransaction.vip_customers)

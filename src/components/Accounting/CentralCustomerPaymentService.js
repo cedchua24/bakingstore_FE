@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
-import accountingApi, { fetchAllAccountingPages } from "./accountingApi";
+import accountingApi, { ACCOUNTING_SOURCE, fetchAllAccountingPages } from "./accountingApi";
 
-const source = process.env.REACT_APP_ACCOUNTING_SOURCE || "bakingstore-branch-1";
+const source = ACCOUNTING_SOURCE;
 
 const CentralCustomerPaymentService = {
     source,

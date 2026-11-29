@@ -5,11 +5,12 @@ import App from "./App";
 
 import axios from "axios";
 import { clearAuthSession } from "./components/User/authSession";
+import appConfig from "./config/appConfig";
 
 axios.defaults.withCredentials = true;
 axios.defaults.headers.post['Content-Type'] = 'application/json';
 axios.defaults.headers.post['Accept'] = 'application/json';
-axios.defaults.baseURL = "http://localhost:8000/";
+axios.defaults.baseURL = appConfig.operationsApiUrl;
 axios.interceptors.request.use(function (config) {
   const token = localStorage.getItem('auth_token');
   config.headers.Authorization = token ? `Bearer ${token}` : '';
@@ -39,6 +40,10 @@ axios.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+if (appConfig.branchDisplayName) {
+  document.title = appConfig.branchDisplayName;
+}
 
 const root = createRoot(document.getElementById("root"));
 root.render(
