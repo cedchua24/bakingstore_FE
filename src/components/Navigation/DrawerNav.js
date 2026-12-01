@@ -433,6 +433,11 @@ export default function PersistentDrawerLeft() {
             "url": "/customerListV2",
             "icon": <ListIcon />
         },
+        {
+            "name": "Customer Overview",
+            "url": "/customerValueReport",
+            "icon": <LeaderboardIcon />
+        },
         // {
         //     "name": "Customer Ads",
         //     "url": "/customerAds",
@@ -1321,6 +1326,7 @@ export default function PersistentDrawerLeft() {
                                 <NavDropdown.Item href="/customers">Add Customer</NavDropdown.Item>
                                 <NavDropdown.Item href="/searchCustomer">Search Customer</NavDropdown.Item>
                                 <NavDropdown.Item href="/customerListV2">Customer List</NavDropdown.Item>
+                                <NavDropdown.Item href="/customerValueReport">Customer Overview</NavDropdown.Item>
                                 {/* <NavDropdown.Item href="/customerAds">Customer Ads</NavDropdown.Item> */}
                                 <NavDropdown.Item href="/customerListTransaction">Search New Customer</NavDropdown.Item>
 

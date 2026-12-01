@@ -32,6 +32,9 @@ class CustomerService {
   customerLastOrderListV2(data) {
     return axios.post("/api/v2/customers/customerLastOrderList", data);
   }
+  customerLastOrderListDisabledV2(data) {
+    return axios.post("/api/v2/customers/customerLastOrderListDisabled", data);
+  }
   customerLastOrderAllListV2(data) {
     return axios.post("/api/customers/customerLastOrderAllListV2", data);
   }
