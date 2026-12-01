@@ -89,6 +89,9 @@ const FinalizeShopOrder = () => {
     const [paymentAccountList, setPaymentAccountList] = useState([]);
     const [selectedPaymentTerm, setSelectedPaymentTerm] = useState(null);
     const [selectedPaymentAccount, setSelectedPaymentAccount] = useState(null);
+    const [excessPurpose, setExcessPurpose] = useState('delivery_fee');
+    const [excessProviderName, setExcessProviderName] = useState('LALAMOVE');
+    const [excessNotes, setExcessNotes] = useState('');
     const [accountingConnected, setAccountingConnected] = useState(() => Boolean(localStorage.getItem(ACCOUNTING_TOKEN_KEY)));
     const [accountingConnecting, setAccountingConnecting] = useState(() => (
         !localStorage.getItem(ACCOUNTING_TOKEN_KEY) && Boolean(localStorage.getItem('auth_token'))
@@ -394,8 +397,10 @@ const FinalizeShopOrder = () => {
                 message: 'Please choose an account!',
                 isShow: true,
             });
-        } else if (Number(modeOfPayment.amount) <= 0 || Number(modeOfPayment.amount) > Number(modeOfPaymentDTO.balance)) {
-            setValidator({ severity: 'error', message: 'Enter an amount within the remaining balance.', isShow: true });
+        } else if (Number(modeOfPayment.amount) <= 0) {
+            setValidator({ severity: 'error', message: 'Enter a payment amount greater than zero.', isShow: true });
+        } else if (excessAmount > 0 && (!excessPurpose || (excessPurpose === 'delivery_fee' && !excessProviderName.trim()))) {
+            setValidator({ severity: 'error', message: 'Choose the purpose and provider for the amount above the order balance.', isShow: true });
         } else {
             setSubmitLoadingAdd(true);
             try {
@@ -414,6 +419,12 @@ const FinalizeShopOrder = () => {
                     payment_date: modeOfPayment.created_at,
                     amount: Number(modeOfPayment.amount),
                     currency: 'PHP',
+                    excess_allocations: excessAmount > 0 ? [{
+                        purpose: excessPurpose,
+                        provider_name: excessPurpose === 'delivery_fee' ? excessProviderName.trim().toUpperCase() : null,
+                        amount: excessAmount,
+                        notes: excessNotes.trim() || null,
+                    }] : [],
                 });
                 setModeOfPaymentDTO({
                     ...summary,
@@ -537,7 +548,7 @@ const FinalizeShopOrder = () => {
 
     const onChangeAmount = (e) => {
         setModeOfPayment({ ...modeOfPayment, amount: e.target.value });
-        setErrorStock(Number(e.target.value) <= 0 || Number(e.target.value) > Number(modeOfPaymentDTO.balance || 0));
+        setErrorStock(Number(e.target.value) <= 0);
     }
 
 
@@ -730,6 +741,10 @@ const FinalizeShopOrder = () => {
     const isOnlineOrder = shopOrderTransaction.checker === 0;
     const hasBalance = Number(modeOfPaymentDTO.balance || 0) !== 0;
     const canFinalize = !isOnlineOrder || !hasBalance;
+    const enteredPaymentAmount = Math.max(0, Number(modeOfPayment.amount || 0));
+    const currentOrderBalance = Math.max(0, Number(modeOfPaymentDTO.balance || 0));
+    const excessAmount = Math.max(0, enteredPaymentAmount - currentOrderBalance);
+    const amountAppliedToOrder = Math.min(enteredPaymentAmount, currentOrderBalance);
 
     const itemDescription = (row) => row.business_type === 'WHOLESALE'
         ? `${row.packaging || ''} (${formatDecimal(Number(row.weight || 0) / Math.max(Number(row.quantity || 0), 1))}${row.variation}${row.quantity === 1 ? '' : ' x ' + row.quantity})`
@@ -1445,7 +1460,6 @@ const FinalizeShopOrder = () => {
                                             type="number"
                                             id="payment-amount"
                                             name="amount"
-                                            max={modeOfPaymentDTO.balance}
                                             onChange={onChangeAmount}
                                             value={modeOfPayment.amount}
                                             error={errorStock}
@@ -1462,9 +1476,82 @@ const FinalizeShopOrder = () => {
                                         InputLabelProps={{ shrink: true }}
                                     />
 
+                                    {excessAmount > 0 &&
+                                        <Box sx={{ gridColumn: '1 / -1', border: '1px solid #f0c36d', bgcolor: '#fffaf0', borderRadius: 2, p: 2 }}>
+                                            <Stack spacing={2}>
+                                                <Box>
+                                                    <Typography sx={{ fontWeight: 700 }}>Allocate the amount above the order</Typography>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        The customer paid {numberFormat(enteredPaymentAmount)}. {numberFormat(amountAppliedToOrder)} clears the order and {numberFormat(excessAmount)} must have a recorded purpose.
+                                                    </Typography>
+                                                </Box>
+                                                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(210px, 1fr))', lg: 'repeat(3, minmax(190px, 1fr))' }, gap: 2 }}>
+                                                    <FormControl fullWidth>
+                                                        <InputLabel id="excess-purpose-label">Purpose</InputLabel>
+                                                        <Select
+                                                            labelId="excess-purpose-label"
+                                                            value={excessPurpose}
+                                                            label="Purpose"
+                                                            onChange={(event) => setExcessPurpose(event.target.value)}
+                                                        >
+                                                            <MenuItem value="delivery_fee">Delivery fee collected for provider</MenuItem>
+                                                            <MenuItem value="refundable_overpayment" disabled>
+                                                                Refundable customer overpayment — unavailable for now
+                                                            </MenuItem>
+                                                            <MenuItem value="other">Other customer funds payable</MenuItem>
+                                                        </Select>
+                                                    </FormControl>
+                                                    <TextField
+                                                        label={excessPurpose === 'delivery_fee' ? 'Delivery fee payable' : 'Excess amount'}
+                                                        value={numberFormat(excessAmount)}
+                                                        disabled
+                                                        InputLabelProps={{ sx: { fontWeight: 800, color: '#9a5b00' } }}
+                                                        sx={{
+                                                            '& .MuiInputBase-root.Mui-disabled': {
+                                                                bgcolor: '#fff1cc',
+                                                                borderRadius: 1,
+                                                            },
+                                                            '& .MuiInputBase-input.Mui-disabled': {
+                                                                WebkitTextFillColor: '#a84f00',
+                                                                fontWeight: 900,
+                                                                fontSize: '1.05rem',
+                                                            },
+                                                        }}
+                                                    />
+                                                    {excessPurpose === 'delivery_fee' &&
+                                                        <TextField
+                                                            label="Delivery provider"
+                                                            value={excessProviderName}
+                                                            disabled
+                                                            InputLabelProps={{ sx: { fontWeight: 800 } }}
+                                                            sx={{
+                                                                '& .MuiInputBase-root.Mui-disabled': { bgcolor: '#f3f6f4' },
+                                                                '& .MuiInputBase-input.Mui-disabled': {
+                                                                    WebkitTextFillColor: '#17251f',
+                                                                    fontWeight: 900,
+                                                                    letterSpacing: '0.04em',
+                                                                },
+                                                            }}
+                                                        />
+                                                    }
+                                                    <TextField
+                                                        sx={{ gridColumn: '1 / -1' }}
+                                                        label="Purpose details (optional)"
+                                                        value={excessNotes}
+                                                        onChange={(event) => setExcessNotes(event.target.value)}
+                                                        placeholder="Delivery reference, rider, or explanation"
+                                                    />
+                                                </Box>
+                                                <Alert severity="info">
+                                                    This {numberFormat(excessAmount)} is held as a payable, not sales revenue and not an automatic customer refund.
+                                                </Alert>
+                                            </Stack>
+                                        </Box>
+                                    }
+
                                     <Button
                                         variant="contained"
-                                        disabled={submitLoadingAdd || errorStock || !selectedPaymentTerm || !selectedPaymentAccount}
+                                        disabled={submitLoadingAdd || errorStock || !selectedPaymentTerm || !selectedPaymentAccount || (excessAmount > 0 && excessPurpose === 'delivery_fee' && !excessProviderName.trim())}
                                         onClick={savePaymentType}
                                         size="large"
                                         startIcon={<PaymentIcon />}
@@ -1475,7 +1562,7 @@ const FinalizeShopOrder = () => {
                             }
 
                             {errorStock &&
-                                <Alert severity="error">Payment amount must not be greater than the remaining balance.</Alert>
+                                <Alert severity="error">Payment amount must be greater than zero.</Alert>
                             }
 
                             {submitLoadingAdd && <LinearProgress color="warning" />}
@@ -1500,7 +1587,14 @@ const FinalizeShopOrder = () => {
                                             </TableRow>
                                         ) : modeOfPaymentDTO.data.map((row) => (
                                             <TableRow key={row.id} hover sx={{ opacity: row.status === 'voided' ? 0.55 : 1 }}>
-                                                <TableCell>{paymentHistoryLabel(row)}</TableCell>
+                                                <TableCell>
+                                                    <Typography sx={{ fontWeight: 600 }}>{paymentHistoryLabel(row)}</Typography>
+                                                    {(row.excess_allocations || []).map((allocation) => (
+                                                        <Typography key={allocation.id} variant="caption" display="block" color="warning.main">
+                                                            {numberFormat(allocation.amount)} · {allocation.provider_name ? `${allocation.provider_name} ` : ''}{String(allocation.purpose || '').replaceAll('_', ' ')}
+                                                        </Typography>
+                                                    ))}
+                                                </TableCell>
                                                 <TableCell align="right" sx={{ fontWeight: 600 }}>{numberFormat(row.amount)}</TableCell>
                                                 <TableCell align="right">
                                                     <Typography component="span" color={paymentDateKey(shopOrderTransaction.date) !== paymentDateKey(row.payment_date) ? 'warning.main' : 'text.primary'}>

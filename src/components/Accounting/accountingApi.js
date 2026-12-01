@@ -7,7 +7,17 @@ const BAKINGSTORE_TOKEN_KEY = "auth_token";
 const ACCOUNTING_API_URL = appConfig.accountingApiUrl;
 export const ACCOUNTING_SOURCE = appConfig.accountingSource;
 export const ACCOUNTING_EXTERNAL_BRANCH_ID = appConfig.accountingExternalBranchId;
+export const ACCOUNTING_MASTER_SOURCE = appConfig.accountingMasterSource;
 let accountingSessionRequest = null;
+
+export const assertAccountingIntegrationConfig = () => {
+    if (!ACCOUNTING_SOURCE || !/^\d+$/.test(String(ACCOUNTING_EXTERNAL_BRANCH_ID || "")) || Number(ACCOUNTING_EXTERNAL_BRANCH_ID) < 1) {
+        throw new Error(
+            "Accounting integration is not configured. Set ACCOUNTING_SOURCE and a positive "
+            + "ACCOUNTING_EXTERNAL_BRANCH_ID that match an active shop_branch_integrations row."
+        );
+    }
+};
 
 const accountingApi = axios.create({
     baseURL: ACCOUNTING_API_URL,
@@ -15,12 +25,11 @@ const accountingApi = axios.create({
 });
 
 accountingApi.interceptors.request.use((config) => {
+    assertAccountingIntegrationConfig();
     const token = localStorage.getItem(ACCOUNTING_TOKEN_KEY);
     if (token) config.headers.Authorization = `Bearer ${token}`;
     config.headers["X-Accounting-Source"] = ACCOUNTING_SOURCE;
-    if (ACCOUNTING_EXTERNAL_BRANCH_ID) {
-        config.headers["X-External-Branch-Id"] = ACCOUNTING_EXTERNAL_BRANCH_ID;
-    }
+    config.headers["X-External-Branch-Id"] = ACCOUNTING_EXTERNAL_BRANCH_ID;
     return config;
 });
 

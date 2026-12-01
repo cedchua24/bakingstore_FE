@@ -29,12 +29,16 @@ const appConfig = Object.freeze({
     )),
     accountingSource: configuredValue(
         "ACCOUNTING_SOURCE",
-        "REACT_APP_ACCOUNTING_SOURCE",
-        "bakingstore-branch-1"
+        "REACT_APP_ACCOUNTING_SOURCE"
     ),
     accountingExternalBranchId: configuredValue(
         "ACCOUNTING_EXTERNAL_BRANCH_ID",
         "REACT_APP_ACCOUNTING_EXTERNAL_BRANCH_ID"
+    ),
+    accountingMasterSource: configuredValue(
+        "ACCOUNTING_MASTER_SOURCE",
+        "REACT_APP_ACCOUNTING_MASTER_SOURCE",
+        "bakingstore"
     ),
     branchDisplayName: configuredValue(
         "BRANCH_DISPLAY_NAME",

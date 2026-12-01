@@ -3,5 +3,6 @@ window.__APP_CONFIG__ = {
   ACCOUNTING_API_URL: "https://your-accounting-api.example.com/api",
   ACCOUNTING_SOURCE: "bakingstore-branch-2",
   ACCOUNTING_EXTERNAL_BRANCH_ID: "8",
-  BRANCH_DISPLAY_NAME: "MDR Caloocan"
+  BRANCH_DISPLAY_NAME: "MDR Caloocan",
+  ACCOUNTING_MASTER_SOURCE: "bakingstore"
 };

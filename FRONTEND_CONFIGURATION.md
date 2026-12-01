@@ -17,9 +17,23 @@ window.__APP_CONFIG__ = {
   ACCOUNTING_API_URL: "https://accounting.example.com/api",
   ACCOUNTING_SOURCE: "bakingstore-branch-1",
   ACCOUNTING_EXTERNAL_BRANCH_ID: "5",
+  ACCOUNTING_MASTER_SOURCE: "bakingstore",
   BRANCH_DISPLAY_NAME: "MDR Commonwealth"
 };
 ```
+
+`ACCOUNTING_SOURCE` and `ACCOUNTING_EXTERNAL_BRANCH_ID` are security identity
+values, not labels. They must match one active row in Accounting's
+`shop_branch_integrations` table. The frontend sends both values on every
+Accounting API request and verifies them through `GET /integrations/shop-branch`.
+
+| Deployment | ACCOUNTING_SOURCE | ACCOUNTING_EXTERNAL_BRANCH_ID |
+| --- | --- | --- |
+| MDR Commonwealth | `bakingstore-branch-1` | `5` |
+| MDR Caloocan | `bakingstore-branch-2` | `8` |
+
+`BRANCH_DISPLAY_NAME` only controls frontend display text. Accounting returns
+the accepted display name and Accounting branch from its database mapping.
 
 For Docker or Kubernetes, mount the branch-specific ConfigMap at the web
 server path that serves `/config.js`.
@@ -32,6 +46,7 @@ If `/config.js` does not define a value, the application falls back to:
 - `REACT_APP_ACCOUNTING_API_URL`
 - `REACT_APP_ACCOUNTING_SOURCE`
 - `REACT_APP_ACCOUNTING_EXTERNAL_BRANCH_ID`
+- `REACT_APP_ACCOUNTING_MASTER_SOURCE`
 - `REACT_APP_BRANCH_DISPLAY_NAME`
 
 Create React App embeds `REACT_APP_*` values during the build. Runtime
@@ -50,3 +65,6 @@ Copy-Item public/config.local.example.js public/config.js -Force
 
 Refresh the browser after copying. `public/config.js` remains ignored by Git
 because each machine or hosted deployment can have different runtime values.
+
+For a local Caloocan frontend, copy `public/config.caloocan.local.example.js`
+instead. Never change individual service files when switching branches.

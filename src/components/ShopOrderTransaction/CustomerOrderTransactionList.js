@@ -855,14 +855,87 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
             })));
     };
 
+    const deliveryFeeFor = (transaction) => {
+        const summary = centralSummaryFor(transaction);
+        if (!summary || !Array.isArray(summary.data)) return null;
+
+        const allocations = summary.data
+            .filter((payment) => payment.status === "posted")
+            .flatMap((payment) => Array.isArray(payment.excess_allocations) ? payment.excess_allocations : [])
+            .filter((allocation) => allocation.purpose === "delivery_fee")
+            .map((allocation) => ({
+                ...allocation,
+                remainingAmount: Math.max(0, Number(allocation.amount || 0) - Number(allocation.settled_amount || 0)),
+            }))
+            .filter((allocation) => allocation.remainingAmount > 0);
+
+        if (allocations.length === 0) return null;
+
+        return {
+            amount: allocations.reduce((total, allocation) => total + allocation.remainingAmount, 0),
+            provider: allocations[0].provider_name || "Delivery provider",
+            status: allocations.some((allocation) => allocation.status === "partially_settled") ? "partially_settled" : "held",
+            total_account: Number(summary.total_received || 0),
+        };
+    };
+
+    const nonRefundableAllocatedFor = (transaction) => {
+        const summary = centralSummaryFor(transaction);
+        if (!summary || !Array.isArray(summary.data)) return 0;
+
+        return summary.data
+            .filter((payment) => payment.status === "posted")
+            .flatMap((payment) => Array.isArray(payment.excess_allocations) ? payment.excess_allocations : [])
+            .filter((allocation) => allocation.purpose !== "refundable_overpayment")
+            .reduce((total, allocation) => total + Number(allocation.amount || 0), 0);
+    };
+
     const overpaymentFor = (transaction) => {
+        const summary = centralSummaryFor(transaction);
         const apiOverpayment = overpaymentsByTransactionId[String(transaction.id)];
-        if (apiOverpayment) return apiOverpayment;
+        const totalAmount = Number(transaction.shop_order_transaction_total_price || 0);
+
+        if (summary && summary.total_received !== undefined && summary.total_received !== null) {
+            const grossTotalAccount = Number(summary.total_received || 0);
+            const totalRefunded = Number(summary.total_refunded || 0);
+            const nonRefundableAllocated = nonRefundableAllocatedFor(transaction);
+            const remainingRefund = Math.max(
+                0,
+                grossTotalAccount - totalAmount - totalRefunded - nonRefundableAllocated
+            );
+            if (remainingRefund <= 0) return null;
+
+            return {
+                ...(apiOverpayment || {}),
+                transaction_id: transaction.id,
+                date: transaction.date,
+                total_amount: totalAmount,
+                gross_total_account: grossTotalAccount,
+                total_account: Math.max(0, grossTotalAccount - totalRefunded - nonRefundableAllocated),
+                total_refunded: totalRefunded,
+                refund_amount: Math.round(remainingRefund * 100) / 100,
+            };
+        }
+
+        const deliveryFee = deliveryFeeFor(transaction);
+        const allocatedDeliveryFee = Number(deliveryFee?.amount || 0);
+        if (apiOverpayment) {
+            const adjustedAccount = Math.max(0, Number(apiOverpayment.total_account || 0) - allocatedDeliveryFee);
+            const adjustedRefund = Math.max(0, adjustedAccount - Number(apiOverpayment.total_amount || 0));
+            if (adjustedRefund <= 0) return null;
+
+            return {
+                ...apiOverpayment,
+                gross_total_account: Number(apiOverpayment.total_account || 0),
+                total_account: adjustedAccount,
+                refund_amount: Math.round(adjustedRefund * 100) / 100,
+            };
+        }
 
         const legacyPayments = Array.isArray(transaction.mode_of_payment) ? transaction.mode_of_payment : [];
         const displayedPayments = legacyPayments.length > 0 ? legacyPayments : centralPaymentLinesFor(transaction);
-        const totalAccount = displayedPayments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
-        const totalAmount = Number(transaction.shop_order_transaction_total_price || 0);
+        const grossTotalAccount = displayedPayments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
+        const totalAccount = Math.max(0, grossTotalAccount - allocatedDeliveryFee);
 
         if (totalAccount <= totalAmount) return null;
 
@@ -871,6 +944,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
             date: transaction.date,
             total_amount: totalAmount,
             total_account: totalAccount,
+            gross_total_account: grossTotalAccount,
             refund_amount: Math.round((totalAccount - totalAmount) * 100) / 100,
         };
     };
@@ -893,6 +967,37 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
             accountName,
             account.masked_account_number || account.account_number,
         ].filter((value) => value !== undefined && value !== null && String(value).trim() !== "");
+    };
+
+    const centralRefundsFor = (transaction) => {
+        const summary = centralSummaryFor(transaction);
+        if (!Array.isArray(summary?.refunds)) return [];
+
+        return summary.refunds.filter((refund) => refund.status === "posted");
+    };
+
+    const centralRefundDetailParts = (refund) => {
+        const payoutMethod = String(refund.payout_method || refund.payment_method?.name || "")
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, (character) => character.toUpperCase());
+        const destination = [
+            payoutMethod,
+            refund.destination_institution,
+            refund.destination_account_name,
+            refund.masked_destination_account,
+        ]
+            .filter((value) => value !== undefined && value !== null && String(value).trim() !== "")
+            .filter((value, index, values) => values.findIndex(
+                (candidate) => String(candidate).trim().toLowerCase() === String(value).trim().toLowerCase()
+            ) === index)
+            .join(" · ");
+        const reference = refund.payout_reference || refund.reference;
+
+        return [
+            refund.recipient_name ? `To: ${refund.recipient_name}` : null,
+            destination || null,
+            reference ? `Ref: ${reference}` : null,
+        ].filter(Boolean);
     };
 
     const centralFallbackPaymentLines = shopOrderTransaction.data
@@ -1051,6 +1156,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
             transaction.shop_order_transaction_total_price,
             getTransactionCategoryTags(transaction).join(" "),
             overpaymentFor(transaction) ? "overpayment refund needed" : "",
+            deliveryFeeFor(transaction) ? "lalamove delivery fee payable" : "",
         ].some((value) => String(value ?? '').toLowerCase().includes(searchTerm)))
         : shopOrderTransaction.data;
 
@@ -1416,16 +1522,37 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                 const transactionIsNewCustomer = isNewCustomer(transaction);
                                 const transactionTags = getTransactionCategoryTags(transaction);
                                 const legacyPayments = Array.isArray(transaction.mode_of_payment) ? transaction.mode_of_payment : [];
+                                const accountingSummary = centralSummaryFor(transaction);
                                 const centralPaymentLines = hasLegacyPayments(transaction) ? [] : centralPaymentLinesFor(transaction);
+                                const centralRefunds = centralRefundsFor(transaction);
+                                const totalRefunded = centralRefunds.reduce(
+                                    (total, refund) => total + Number(refund.amount || 0),
+                                    0
+                                );
+                                const refundTooltip = centralRefunds.map((refund) => [
+                                    refund.refund_date ? moment(refund.refund_date).format("MMM D, YYYY") : null,
+                                    ...centralRefundDetailParts(refund),
+                                ].filter(Boolean).join(" · ")).join(" | ");
                                 const paymentStatus = displayedPaymentStatus(transaction);
                                 const overpayment = overpaymentFor(transaction);
+                                const deliveryFee = deliveryFeeFor(transaction);
+                                const grossTotalReceived = Number(
+                                    accountingSummary?.total_received
+                                    ?? overpayment?.gross_total_account
+                                    ?? deliveryFee?.total_account
+                                    ?? legacyPayments.reduce((total, payment) => total + Number(payment.amount || 0), 0)
+                                ) || 0;
+                                const displayedPaymentCount = legacyPayments.length > 0
+                                    ? legacyPayments.length
+                                    : centralPaymentLines.length;
 
                                 return (
                                     <tr
                                         key={transaction.id}
                                         className={[
                                             transactionIsNewCustomer ? "customer-report-new-customer-row" : "",
-                                            overpayment ? "customer-report-overpayment-row" : ""
+                                            overpayment ? "customer-report-overpayment-row" : "",
+                                            deliveryFee ? "customer-report-delivery-fee-row" : ""
                                         ].filter(Boolean).join(" ")}
                                     >
                                         <td className="customer-report-id customer-report-id-cell">
@@ -1444,6 +1571,20 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                                     <Tooltip title={`Total account ${money(overpayment.total_account)} exceeds the order total ${money(overpayment.total_amount)}. Refund ${money(overpayment.refund_amount)}.`}>
                                                         <span className="customer-report-overpayment-badge">
                                                             Refund needed: {money(overpayment.refund_amount)}
+                                                        </span>
+                                                    </Tooltip>
+                                                }
+                                                {totalRefunded > 0 &&
+                                                    <Tooltip title={refundTooltip}>
+                                                        <span className="customer-report-refunded-badge">
+                                                            Refunded: {money(totalRefunded)}
+                                                        </span>
+                                                    </Tooltip>
+                                                }
+                                                {deliveryFee &&
+                                                    <Tooltip title={`${deliveryFee.provider} delivery fee collected from the customer. This ${money(deliveryFee.amount)} is held in Accounting Payables and is not a customer refund.`}>
+                                                        <span className="customer-report-delivery-fee-badge">
+                                                            {deliveryFee.provider} payable: {money(deliveryFee.amount)}
                                                         </span>
                                                     </Tooltip>
                                                 }
@@ -1505,10 +1646,10 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                                         ))}
                                                     </div>
                                                 ))}
-                                                {overpayment &&
-                                                    <div className="customer-report-overpayment-total">
-                                                        <small>Total account</small>
-                                                        <strong>{money(overpayment.total_account)}</strong>
+                                                {displayedPaymentCount > 1 && grossTotalReceived > 0 &&
+                                                    <div className="customer-report-received-total">
+                                                        <small>Total received</small>
+                                                        <strong>{money(grossTotalReceived)}</strong>
                                                     </div>
                                                 }
                                             </div>

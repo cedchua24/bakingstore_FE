@@ -1063,6 +1063,61 @@
     cursor: help;
 }
 
+.customer-report-refunded-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: fit-content;
+    min-height: 19px;
+    padding: 3px 7px;
+    border: 1px solid #b42318;
+    border-radius: 999px;
+    background: #b42318;
+    color: #fff !important;
+    font-size: 8px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 4px 9px rgba(180, 35, 24, .2);
+    cursor: help;
+}
+
+.customer-report-delivery-fee-row td {
+    background: #fffaf0;
+}
+
+.customer-report-table .customer-report-delivery-fee-row td:last-child {
+    background: #fffaf0;
+}
+
+.customer-report-delivery-fee-row td:first-child {
+    box-shadow: inset 5px 0 0 #d97706;
+}
+
+.customer-report-table tbody .customer-report-delivery-fee-row:hover td,
+.customer-report-table tbody .customer-report-delivery-fee-row:hover td:last-child {
+    background: #fff4dc;
+}
+
+.customer-report-delivery-fee-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: fit-content;
+    min-height: 22px;
+    padding: 4px 8px;
+    border: 1px solid #f59e0b;
+    border-radius: 999px;
+    background: #b45309;
+    color: #fff !important;
+    font-size: 9px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 5px 12px rgba(180, 83, 9, .22);
+    cursor: help;
+}
+
 .customer-report-overpayment-total {
     display: inline-flex;
     flex-direction: column;
@@ -1147,6 +1202,30 @@
     display: block;
     color: #667085;
     line-height: 1.25;
+}
+
+.customer-report-received-total {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    width: max-content;
+    margin-top: 3px;
+    padding: 3px 5px;
+    border: 1px solid #f3a6a6;
+    border-radius: 5px;
+    background: #fff;
+}
+
+.customer-report-received-total small {
+    color: #b42318;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.customer-report-received-total strong {
+    color: #b42318;
+    font-size: 10px;
 }
 
 .customer-report-online-orders-table .customer-report-actions {
