@@ -360,6 +360,34 @@
   text-transform: none;
 }
 
+.customer-list-card tr.customer-value-row--disabled > td {
+  background: #fff8f7;
+  color: #7b838f;
+}
+
+.customer-list-card tr.customer-value-row--disabled > td:first-child {
+  box-shadow: inset 3px 0 0 #d92d20;
+}
+
+.customer-value-row--disabled .customer-name-cell strong {
+  color: #5f6875;
+}
+
+.customer-name-cell .customer-disabled-label {
+  display: block;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fde8e6;
+  color: #b42318;
+  font-size: .63rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
 .customer-name-cell strong,
 .customer-name-cell span {
   display: block;
