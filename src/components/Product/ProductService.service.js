@@ -95,6 +95,12 @@ class ProductService {
     fetchPendingProduct(data) {
         return axios.post("/api/products/fetchPendingProduct", data);
     }
+    fetchPendingPickupProduct(data) {
+        return axios.post("/api/products/fetchPendingPickupProduct", data);
+    }
+    fetchCombinedPendingPickupProduct(data) {
+        return axios.post("/api/products/fetchCombinedPendingPickupProduct", data);
+    }
     fetchModifiedReportList(data) {
         return axios.post("/api/products/fetchModifiedReportList", data);
     }

@@ -22,7 +22,14 @@ import LinearProgress from '@mui/material/LinearProgress';
 import useActiveShopColor from "../Shop/useActiveShopColor";
 import "./CustomerOrderTransactionList.css";
 
-const PendingProduct = () => {
+const PendingProduct = ({
+    fetchPendingProducts = (filters) => ProductService.fetchPendingProduct(filters),
+    detailRoute = "/shopOrderTransaction/viewPendingProduct",
+    eyebrow = "Inventory report",
+    title = "Pending Products",
+    subtitle = "Floated product summary",
+    reportTitle = "Pending/Floated Product",
+}) => {
     const activeShopColor = useActiveShopColor();
 
 
@@ -56,7 +63,7 @@ const PendingProduct = () => {
 
     const fetchShopOrderTransactionList = () => {
         setSubmitLoading(true);
-        ProductService.fetchPendingProduct()
+        fetchPendingProducts()
             .then(response => {
                 // setShopOrderTransactionList(response.data);
                 setShopOrderTransaction(response.data);
@@ -103,7 +110,7 @@ const PendingProduct = () => {
         setSubmitLoadingAdd(true);
         setIsAddDisabled(true);
         console.log('orderTransaction', customerOrderDate.date);
-        ProductService.fetchPendingProduct(customerOrderDate)
+        fetchPendingProducts(customerOrderDate)
             .then(response => {
                 setShopOrderTransaction(response.data);
                 setSubmitLoadingAdd(false);
@@ -129,9 +136,9 @@ const PendingProduct = () => {
         <div className="customer-report-page" style={{ "--shop-color": activeShopColor }}>
             <section className="customer-report-hero">
                 <div>
-                    <p className="customer-report-eyebrow">Inventory report</p>
-                    <h1>Pending Products</h1>
-                    <p className="customer-report-date">Floated product summary</p>
+                    <p className="customer-report-eyebrow">{eyebrow}</p>
+                    <h1>{title}</h1>
+                    <p className="customer-report-date">{subtitle}</p>
                 </div>
 
                 <Form className="customer-report-filter customer-report-filter-wide">
@@ -185,7 +192,7 @@ const PendingProduct = () => {
                 <div className="customer-report-table-header">
                     <div>
                         <p className="customer-report-eyebrow">Details</p>
-                        <h2>Pending/Floated Product</h2>
+                        <h2>{reportTitle}</h2>
                     </div>
                     <span>{shopOrderTransaction.data.length} records</span>
                 </div>
@@ -216,7 +223,7 @@ const PendingProduct = () => {
                                             <td style={{ fontWeight: 'bold', }}>{data.total_quantity < data.quantity ? data.total_quantity + " Pc" : Math.floor(data.total_quantity / data.quantity) + " " + data.packaging + " / " + data.total_quantity + " Pc"}</td>
 
                                             <td>
-                                                <Link variant="primary" to={"../shopOrderTransaction/viewPendingProduct/" + data.id + "/" + customerOrderDate.status + "/" + customerOrderDate.dateFrom + "/" + customerOrderDate.dateTo}   >
+                                                <Link variant="primary" to={detailRoute + "/" + data.id + "/" + customerOrderDate.status + "/" + customerOrderDate.dateFrom + "/" + customerOrderDate.dateTo}>
                                                     <Button size="sm" variant="outline-primary" >
                                                         View
                                                     </Button>

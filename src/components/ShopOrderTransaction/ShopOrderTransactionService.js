@@ -39,6 +39,12 @@ class ShopOrderTransactionService {
     fetctPendingProductOrderTransactionV2(id, data) {
         return axios.post(`/api/shopOrderTransaction/fetctPendingProductOrderTransactionV2/${id}`, data);
     }
+    fetctPendingPickupProductOrderTransactionV2(id, data) {
+        return axios.post(`/api/shopOrderTransaction/fetctPendingPickupProductOrderTransactionV2/${id}`, data);
+    }
+    fetchCombinedPendingPickupProductOrderTransactionV2(id, data) {
+        return axios.post(`/api/shopOrderTransaction/fetchCombinedPendingPickupProductOrderTransactionV2/${id}`, data);
+    }
     fetchSortedProduct(id) {
         return axios.get(`/api/shopOrderTransaction/fetchSortedProduct/${id}`);
     }

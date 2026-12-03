@@ -198,6 +198,10 @@ import PendingTransactionList from "./components/ShopOrderTransaction/PendingTra
 import PendingPickUp from "./components/ShopOrderTransaction/PendingPickUp";
 import PendingProduct from "./components/ShopOrderTransaction/PendingProduct";
 import ViewPendingProduct from "./components/ShopOrderTransaction/ViewPendingProduct";
+import IBOFloatedProduct from "./components/ShopOrderTransaction/IBOFloatedProduct";
+import ViewIBOFloatedProduct from "./components/ShopOrderTransaction/ViewIBOFloatedProduct";
+import FloatedOrders from "./components/ShopOrderTransaction/FloatedOrders";
+import ViewFloatedOrders from "./components/ShopOrderTransaction/ViewFloatedOrders";
 
 
 
@@ -665,6 +669,10 @@ const App = () => {
           <Route exact path="/shopOrderTransaction/pendingPickUp/" element={<PendingPickUp />} />
           <Route exact path="/shopOrderTransaction/pendingProduct/" element={<PendingProduct />} />
           <Route exact path="/shopOrderTransaction/viewPendingProduct/:id/:status/:dateFrom/:dateTo" element={<ViewPendingProduct />} />
+          <Route exact path="/shopOrderTransaction/iboFloatedProduct/" element={<IBOFloatedProduct />} />
+          <Route exact path="/shopOrderTransaction/viewIBOFloatedProduct/:id/:status/:dateFrom/:dateTo" element={<ViewIBOFloatedProduct />} />
+          <Route exact path="/reports/floatedOrders/" element={<FloatedOrders />} />
+          <Route exact path="/reports/viewFloatedOrders/:id/:status/:dateFrom/:dateTo" element={<ViewFloatedOrders />} />
 
 
 

@@ -1296,7 +1296,7 @@ const AddProductCustomerOrderTransaction = () => {
                                         name="discount"
                                         label="Discount"
                                         onChange={onChangeDiscount}
-                                        disabled={shopOrderTransaction.checker !== 0}
+                                        disabled={!selectedProductReady}
                                     >
                                         <MenuItem value="PERCENTAGE">Percentage</MenuItem>
                                         <MenuItem value="AMOUNT">Amount</MenuItem>
