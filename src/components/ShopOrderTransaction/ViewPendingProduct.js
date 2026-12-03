@@ -8,7 +8,16 @@ import { formatPaymentLabel } from "./shopOrderPaymentHelpers";
 import LinearProgress from '@mui/material/LinearProgress';
 import "../Product/ProductOrderTransactionList.css";
 
-const ViewPendingProduct = () => {
+const ViewPendingProduct = ({
+    fetchPendingTransactions = (productId, filters) => ShopOrderTransactionService.fetctPendingProductOrderTransactionV2(productId, filters),
+    eyebrow = "Pending product report",
+    title = "Product order transactions",
+    description = "Review orders by date, payment, and pickup status.",
+    tableTitle = "Online Orders",
+    showOrderType = false,
+    partyTypeHeader = "Customer Type",
+    partyHeader = "Customer",
+}) => {
 
 
     const { id, status, dateFrom, dateTo } = useParams();
@@ -76,7 +85,7 @@ const ViewPendingProduct = () => {
 
         setSubmitLoadingAdd(true);
         setIsAddDisabled(true);
-        ShopOrderTransactionService.fetctPendingProductOrderTransactionV2(customerOrderDate.id, customerOrderDate)
+        fetchPendingTransactions(customerOrderDate.id, customerOrderDate)
             .then(response => {
                 console.log("response.data", response.data)
                 setShopOrderTransaction(response.data);
@@ -111,9 +120,9 @@ const ViewPendingProduct = () => {
         <div className="product-order-page">
             <Form className="product-order-filters">
                 <div className="product-order-filters__heading">
-                    <span>Pending product report</span>
-                    <h1>Product order transactions</h1>
-                    <p>Review orders by date, payment, and pickup status.</p>
+                    <span>{eyebrow}</span>
+                    <h1>{title}</h1>
+                    <p>{description}</p>
                 </div>
 
                 <Form.Group className="w-25 mb-3" controlId="formBasicEmail">
@@ -172,7 +181,7 @@ const ViewPendingProduct = () => {
 
             </Form>
             <div className="product-order-results">
-                <legend align="center" style={{ fontWeight: 'bold' }} > Online Orders  </legend>
+                <legend align="center" style={{ fontWeight: 'bold' }} >{tableTitle}</legend>
                 <legend align="center" style={{ fontWeight: 'bold', color: 'orange' }} > Note! Quantity is compute by per piece! </legend>
 
 
@@ -180,8 +189,9 @@ const ViewPendingProduct = () => {
                     <thead className="table-dark">
                         <tr className="table-secondary">
                             <th>ID</th>
-                            <th>Customer Type</th>
-                            <th>Customer</th>
+                            {showOrderType && <th>Order Type</th>}
+                            <th>{partyTypeHeader}</th>
+                            <th>{partyHeader}</th>
                             <th>Account</th>
                             <th>Total Amount</th>
                             <th>Profit</th>
@@ -202,6 +212,7 @@ const ViewPendingProduct = () => {
                                     shopOrderTransaction.data.map((shopOrderTransaction, index) => (
                                         <tr key={shopOrderTransaction.id}>
                                             <td >{shopOrderTransaction.id}</td>
+                                            {showOrderType && <td><strong>{shopOrderTransaction.order_type}</strong></td>}
                                             <td>{shopOrderTransaction.customer_type}</td>
                                             <td>{shopOrderTransaction.requestor_name} {shopOrderTransaction.store_name ? " (" + shopOrderTransaction.store_name.toUpperCase() + ")" : ""}</td>
                                             <td>{shopOrderTransaction.status == 1 ? (

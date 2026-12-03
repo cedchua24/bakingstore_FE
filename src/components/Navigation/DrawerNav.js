@@ -714,7 +714,11 @@ export default function PersistentDrawerLeft() {
             "url": "/shopOrderTransaction/shorOrderTransactionList",
             "icon": <ListIcon />
         },
-
+        {
+            "name": "Floated Product",
+            "url": "/shopOrderTransaction/iboFloatedProduct",
+            "icon": <ListIcon />
+        },
     ]);
 
     const [expense, setExpense] = useState([
@@ -1029,6 +1033,11 @@ export default function PersistentDrawerLeft() {
         {
             "name": "Modified Stock List",
             "url": "/reports/reportModifiedStock",
+            "icon": <ListIcon />
+        },
+        {
+            "name": "Floated Orders",
+            "url": "/reports/floatedOrders",
             "icon": <ListIcon />
         }
     ]);
