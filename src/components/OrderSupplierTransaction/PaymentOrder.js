@@ -358,7 +358,7 @@ const PaymentOrder = () => {
 
         if (modeOfPaymentPo.payment_type_po_id == 0) {
             errors.payment_type_po_id = "Account is Required!";
-        } else if (selectedPaymentAccount && paymentAccountAvailableBalance(selectedPaymentAccount) <= 0) {
+        } else if (selectedPaymentMethod?.type !== 'cheque' && selectedPaymentAccount && paymentAccountAvailableBalance(selectedPaymentAccount) <= 0) {
             errors.payment_type_po_id = selectedPaymentMethod?.type === 'credit_card'
                 ? "This account has no available credit."
                 : "This account has no available balance.";
@@ -554,10 +554,16 @@ const PaymentOrder = () => {
         ? paymentAccountAvailableBalance(selectedPaymentAccount)
         : 0;
     const maximumPaymentAmount = selectedPaymentAccount
-        ? Math.min(Number(modeOfPaymentDTO.balance || 0), selectedAccountAvailableBalance)
+        ? selectedPaymentMethod?.type === 'cheque'
+            ? Number(modeOfPaymentDTO.balance || 0)
+            : Math.min(Number(modeOfPaymentDTO.balance || 0), selectedAccountAvailableBalance)
         : 0;
     const amountHelperText = !selectedPaymentAccount
-        ? 'Select a funded account to see the maximum payment.'
+        ? selectedPaymentMethod?.type === 'cheque'
+            ? 'Select the checking account that will issue the cheque.'
+            : 'Select a funded account to see the maximum payment.'
+        : selectedPaymentMethod?.type === 'cheque'
+            ? `Order balance: ${numberFormat(modeOfPaymentDTO.balance || 0)} · The checking account can be funded before the cheque clears.`
         : `Order balance: ${numberFormat(modeOfPaymentDTO.balance || 0)} · ${selectedPaymentMethod?.type === 'credit_card' ? 'Available credit' : 'Available balance'}: ${numberFormat(selectedAccountAvailableBalance)}`;
 
 
@@ -648,15 +654,17 @@ const PaymentOrder = () => {
                                 value={selectedPaymentAccount}
                                 id="payment-account-select"
                                 onChange={handlePaymentTypeChange}
-                                getOptionLabel={paymentAccountLabel}
-                                getOptionDisabled={(option) => paymentAccountAvailableBalance(option) <= 0}
+                                getOptionLabel={(option) => paymentAccountLabel(option, selectedPaymentMethod?.type !== 'cheque')}
+                                getOptionDisabled={(option) => selectedPaymentMethod?.type !== 'cheque' && paymentAccountAvailableBalance(option) <= 0}
                                 isOptionEqualToValue={(option, value) => Number(option.id) === Number(value.id)}
                                 renderInput={(params) => (
                                     <TextField
                                         {...params}
                                         label="Account"
                                         error={Boolean(formErrors.payment_type_po_id)}
-                                        helperText={formErrors.payment_type_po_id || 'Accounts with no available balance are disabled.'}
+                                        helperText={formErrors.payment_type_po_id || (selectedPaymentMethod?.type === 'cheque'
+                                            ? 'Available balance is not required when issuing a cheque.'
+                                            : 'Accounts with no available balance are disabled.')}
                                     />
                                 )}
                             />
