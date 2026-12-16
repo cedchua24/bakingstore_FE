@@ -13,6 +13,7 @@ import ModeOfPaymentService from "../OtherService/ModeOfPaymentService";
 import CentralCustomerPaymentService from "../Accounting/CentralCustomerPaymentService";
 import { ACCOUNTING_TOKEN_KEY, ensureAccountingSession } from "../Accounting/accountingApi";
 import { formatDecimal } from "../../utils/numberFormat";
+import { calculateCustomerOrderBalance } from "../../utils/customerOrderBalance";
 
 import TextField from '@mui/material/TextField';
 import Table from '@mui/material/Table';
@@ -229,6 +230,29 @@ const FinalizeShopOrder = () => {
         code: ''
     });
 
+    useEffect(() => {
+        const currentOrderTotal = Number(
+            orderShopDTO.shopOrderTransaction?.shop_order_transaction_total_price || 0
+        );
+        if (!currentOrderTotal || !modeOfPaymentDTO.invoice) return;
+
+        const correctedBalance = calculateCustomerOrderBalance(
+            modeOfPaymentDTO,
+            currentOrderTotal
+        );
+
+        if (Number(modeOfPaymentDTO.balance || 0) !== correctedBalance) {
+            setModeOfPaymentDTO((current) => ({ ...current, balance: correctedBalance }));
+            setModeOfPayment((current) => ({ ...current, amount: correctedBalance }));
+        }
+    }, [
+        orderShopDTO.shopOrderTransaction?.shop_order_transaction_total_price,
+        modeOfPaymentDTO.invoice,
+        modeOfPaymentDTO.order_payment,
+        modeOfPaymentDTO.total_payment,
+        modeOfPaymentDTO.balance,
+    ]);
+
     const onChangeInput = (e) => {
         setModeOfPayment({ ...modeOfPayment, [e.target.name]: e.target.value });
     }
@@ -303,17 +327,24 @@ const FinalizeShopOrder = () => {
         if (!accountingConnected) return;
         try {
             const paymentSummary = await CentralCustomerPaymentService.summary(orderId);
+            const currentOrderTotal = Number(
+                orderShopDTO.shopOrderTransaction?.shop_order_transaction_total_price || 0
+            );
+            const correctedBalance = calculateCustomerOrderBalance(
+                paymentSummary,
+                currentOrderTotal
+            );
             setModeOfPaymentDTO((current) => ({
                 ...paymentSummary,
                 data: Array.isArray(paymentSummary.data) ? paymentSummary.data : [],
-                balance: paymentSummary.balance === null
-                    ? Number(current.balance || orderShopDTO.shopOrderTransaction?.shop_order_transaction_total_price || 0)
-                    : Number(paymentSummary.balance || 0),
+                balance: paymentSummary.balance === null && currentOrderTotal === 0
+                    ? Number(current.balance || 0)
+                    : correctedBalance,
                 total_payment: Number(paymentSummary.total_payment || 0),
             }));
             if (paymentSummary.balance !== null) {
-                setModeOfPayment((current) => ({ ...current, amount: Number(paymentSummary.balance || 0) }));
-                const synchronized = await syncCentralOrderStatus(orderId, paymentSummary.balance);
+                setModeOfPayment((current) => ({ ...current, amount: correctedBalance }));
+                const synchronized = await syncCentralOrderStatus(orderId, correctedBalance);
                 if (!synchronized) {
                     setValidator({ severity: 'warning', message: 'Central payment data loaded, but the branch order status could not be synchronized.', isShow: true });
                 }

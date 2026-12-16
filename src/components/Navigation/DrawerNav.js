@@ -591,11 +591,6 @@ export default function PersistentDrawerLeft() {
 
     const [accountingList] = useState([
         {
-            "name": "Central Accounting",
-            "url": "/accounting",
-            "icon": <AccountBalanceIcon />
-        },
-        {
             "name": "Refunds",
             "url": "/accounting/refunds",
             "icon": <MoneyOffIcon />
