@@ -586,6 +586,11 @@ export default function PersistentDrawerLeft() {
             "name": "Payment Account List",
             "url": "/poPaymentTypeList",
             "icon": <ListIcon />
+        },
+        {
+            "name": "Unconfirmed Payments",
+            "url": "/unconfirmedCustomerPayments",
+            "icon": <ListIcon />
         }
     ]);
 

@@ -25,8 +25,7 @@ const UserLoginNav = () => {
             });
     }, []);
 
-    const isLoginPage = location.pathname === "/staff-login";
-    const isCelebrationPage = location.pathname === "/" || location.pathname === "/login";
+    const isLoginPage = location.pathname === "/" || location.pathname === "/login" || location.pathname === "/staff-login";
 
     return (
         <header className="public-nav" style={{ "--shop-color": shopColor }}>
@@ -41,15 +40,8 @@ const UserLoginNav = () => {
 
                 <nav className="public-nav-actions" aria-label="Account navigation">
                     <Link
-                        className={`public-nav-link${isCelebrationPage ? " active" : ""}`}
-                        to="/login"
-                        aria-current={isCelebrationPage ? "page" : undefined}
-                    >
-                        Raison
-                    </Link>
-                    <Link
                         className={`public-nav-link${isLoginPage ? " active" : ""}`}
-                        to="/staff-login"
+                        to="/login"
                         aria-current={isLoginPage ? "page" : undefined}
                     >
                         Sign in
