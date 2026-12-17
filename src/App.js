@@ -38,6 +38,7 @@ import EditPaymentType from "./components/PaymentType/EditPaymentType";
 import PoPaymentType from "./components/PaymentType/PoPaymentType";
 import PaymentAccountListPage from "./components/PaymentType/PaymentAccountListPage";
 import CustomerPaymentView from "./components/PaymentType/CustomerPaymentView";
+import UnconfirmedCustomerPayments from "./components/PaymentType/UnconfirmedCustomerPayments";
 import SupplierPaymentView from "./components/PaymentType/SupplierPaymentView";
 import BalanceHistory from "./components/PaymentType/BalanceHistory";
 
@@ -391,7 +392,7 @@ const App = () => {
         <br />
         <div className="container mt-3">
           <Routes>
-            <Route path="/login" element={<UserLogin showLoginForm={false} />} />
+            <Route path="/login" element={<UserLogin />} />
             <Route path="/staff-login" element={<UserLogin />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/userRegistration" element={<Navigate to="/login" replace />} />
@@ -459,6 +460,7 @@ const App = () => {
           <Route path="/poPaymentType" element={<PoPaymentType />} />
           <Route path="/poPaymentTypeList" element={<PaymentAccountListPage />} />
           <Route path="/poPaymentType/:paymentTypePoId/customerPayments" element={<CustomerPaymentView />} />
+          <Route path="/unconfirmedCustomerPayments" element={<UnconfirmedCustomerPayments />} />
           <Route path="/poPaymentType/:paymentTypePoId/supplierPayments" element={<SupplierPaymentView />} />
           <Route exact path="/balanceHistory/:id" element={<BalanceHistory />} />
 

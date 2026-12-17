@@ -99,6 +99,9 @@ class ShopOrderTransactionService {
     fetchOnlineShopOrderTransactionListByDateRangeV2(data) {
         return axios.post("/api/shopOrderTransaction/fetchOnlineShopOrderTransactionListByDateRangeV2", data);
     }
+    fetchUnconfirmedCustomerPaymentsV2(data) {
+        return axios.post("/api/shopOrderTransaction/fetchUnconfirmedCustomerPaymentsV2", data);
+    }
     fetchPendingPickUp(data) {
         return axios.post("/api/shopOrderTransaction/fetchPendingPickUp", data);
     }

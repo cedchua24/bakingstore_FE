@@ -12,18 +12,7 @@ import {
     getEnvironmentColor,
 } from "../Shop/databaseEnvironment";
 
-const raisonPhotos = [
-    {
-        src: `${process.env.PUBLIC_URL}/raison/raison-champion-1.png`,
-        alt: "Raison holding his championship trophy and award",
-    },
-    {
-        src: `${process.env.PUBLIC_URL}/raison/raison-champion-2.png`,
-        alt: "Raison celebrating his championship win on stage",
-    },
-];
-
-const UserLogin = ({ showLoginForm = true }) => {
+const UserLogin = () => {
     const activeShopColor = useActiveShopColor();
     const [sessionExpired, setSessionExpired] = useState(
         () => new URLSearchParams(window.location.search).get("reason") === "session-expired"
@@ -35,35 +24,12 @@ const UserLogin = ({ showLoginForm = true }) => {
     const [errors, setErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [activeRaisonPhoto, setActiveRaisonPhoto] = useState(0);
-    const [isCarouselPaused, setIsCarouselPaused] = useState(false);
 
     useEffect(() => {
         if (sessionExpired) {
             window.history.replaceState({}, "", window.location.pathname);
         }
     }, [sessionExpired]);
-
-    useEffect(() => {
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (isCarouselPaused || prefersReducedMotion) return undefined;
-
-        const timer = window.setInterval(() => {
-            setActiveRaisonPhoto((current) => (current + 1) % raisonPhotos.length);
-        }, 4500);
-
-        return () => window.clearInterval(timer);
-    }, [isCarouselPaused]);
-
-    const showPreviousRaisonPhoto = () => {
-        setActiveRaisonPhoto((current) =>
-            (current - 1 + raisonPhotos.length) % raisonPhotos.length
-        );
-    };
-
-    const showNextRaisonPhoto = () => {
-        setActiveRaisonPhoto((current) => (current + 1) % raisonPhotos.length);
-    };
 
     const updateField = (event) => {
         const { name, value } = event.target;
@@ -149,80 +115,24 @@ const UserLogin = ({ showLoginForm = true }) => {
 
     return (
         <main
-            className={`login-page${showLoginForm ? "" : " celebration-only"}`}
+            className="login-page"
             style={{
                 "--shop-color": activeShopColor || "#4f2d23",
-                "--celebration-background": `url(${process.env.PUBLIC_URL}/raison/raison-champion-1.png)`,
             }}
         >
             <section className="login-overview" aria-labelledby="login-heading">
-                <div
-                    className="login-celebration-carousel"
-                    aria-label="Raison championship photos"
-                    onMouseEnter={() => setIsCarouselPaused(true)}
-                    onMouseLeave={() => setIsCarouselPaused(false)}
-                    onFocus={() => setIsCarouselPaused(true)}
-                    onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) {
-                            setIsCarouselPaused(false);
-                        }
-                    }}
-                >
-                    <div className="login-celebration-slides">
-                        {raisonPhotos.map((photo, index) => (
-                            <img
-                                key={photo.src}
-                                className={index === activeRaisonPhoto ? "active" : ""}
-                                src={photo.src}
-                                alt={index === activeRaisonPhoto ? photo.alt : ""}
-                                aria-hidden={index !== activeRaisonPhoto}
-                                loading={index === 0 ? "eager" : "lazy"}
-                            />
-                        ))}
-                    </div>
-
-                    <button
-                        className="login-carousel-arrow previous"
-                        type="button"
-                        onClick={showPreviousRaisonPhoto}
-                        aria-label="Show previous Raison photo"
-                    >
-                        ‹
-                    </button>
-                    <button
-                        className="login-carousel-arrow next"
-                        type="button"
-                        onClick={showNextRaisonPhoto}
-                        aria-label="Show next Raison photo"
-                    >
-                        ›
-                    </button>
-
-                    <div className="login-carousel-dots" aria-label="Choose a Raison photo">
-                        {raisonPhotos.map((photo, index) => (
-                            <button
-                                key={photo.src}
-                                className={index === activeRaisonPhoto ? "active" : ""}
-                                type="button"
-                                onClick={() => setActiveRaisonPhoto(index)}
-                                aria-label={`Show Raison photo ${index + 1}`}
-                                aria-current={index === activeRaisonPhoto ? "true" : undefined}
-                            />
-                        ))}
-                    </div>
-                </div>
-
+                <div className="login-overview-mark" aria-hidden="true">MDR</div>
                 <div className="login-welcome-copy">
-                    <span className="login-eyebrow">Celebrating our champion</span>
-                    <h1 id="login-heading">Congratulations, Raison!</h1>
+                    <span className="login-eyebrow">Operations Management System</span>
+                    <h1 id="login-heading">MDR Baking Supplies</h1>
                     <p>
-                        Your MDR family is proud of your championship achievement.
-                        Your discipline, hard work, and dedication inspire us all.
+                        Secure access to daily operations, customer orders, inventory,
+                        payments, and business reports.
                     </p>
                 </div>
             </section>
 
-            {showLoginForm && <section className="login-card" aria-label="Login form">
+            <section className="login-card" aria-label="Login form">
                 <div className="login-card-heading">
                     <span className="login-lock" aria-hidden="true">🔐</span>
                     <div>
@@ -298,7 +208,7 @@ const UserLogin = ({ showLoginForm = true }) => {
                         Your session and account access are protected.
                     </p>
                 </div>
-            </section>}
+            </section>
         </main>
     );
 };
