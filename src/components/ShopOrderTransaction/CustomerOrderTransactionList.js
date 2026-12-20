@@ -19,6 +19,7 @@ import Badge from '@mui/material/Badge';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import DeleteIcon from '@mui/icons-material/Delete';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -43,6 +44,7 @@ import moment from "moment";
 import { getPrimaryTransactionVipCustomer, getTransactionVipCustomers, getTransactionVipCustomerNames } from "./shopOrderTransactionVipHelpers";
 import { getTransactionCategoryTags } from "./shopOrderTransactionTagHelpers";
 import { formatPaymentLabel, getPaymentLabelParts } from "./shopOrderPaymentHelpers";
+import { getAuthUserIdFromCookie } from "../User/authSession";
 
 import LinearProgress from '@mui/material/LinearProgress';
 import "./CustomerOrderTransactionList.css";
@@ -397,6 +399,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
         setShopOrderTransactionUpdate({
             id: shopOrderTransactions.id,
             status: 3,
+            cancellation_reason: 'Customer order cancelled',
         });
         setSubmitOpenModal(true);
 
@@ -406,7 +409,10 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
         event.preventDefault();
         setSubmitLoading(true);
 
-        ShopOrderTransactionService.delete(shopOrderTransactionUpdate.id)
+        ShopOrderTransactionService.cancel(shopOrderTransactionUpdate.id, {
+            ...shopOrderTransactionUpdate,
+            user_id: Number(getAuthUserIdFromCookie()) || null,
+        })
             .then(response => {
                 setSubmitLoading(false);
                 setSubmitOpenModal(false);
@@ -1391,7 +1397,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                                     </IconButton>
                                                 </Tooltip>
                                                 {transaction.status != 3 &&
-                                                    <Tooltip title={transaction.shop_order_transaction_total_price != 0 ? "Need to Delete Product in Transaction" : "Delete transaction"}>
+                                                    <Tooltip title={transaction.shop_order_transaction_total_price != 0 ? "Cancel all products before cancelling this order" : "Cancel order"}>
                                                         <span>
                                                             <IconButton
                                                                 size="small"
@@ -1399,7 +1405,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                                                 disabled={transaction.shop_order_transaction_total_price != 0 ? true : false}
                                                                 className="customer-report-delete-action"
                                                             >
-                                                                <DeleteIcon fontSize="small" />
+                                                                <CancelOutlinedIcon fontSize="small" />
                                                             </IconButton>
                                                         </span>
                                                     </Tooltip>
@@ -1422,7 +1428,7 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
             >
 
                 <DialogTitle id="alert-dialog-title">
-                    {"Are you sure you want to Delete?"}
+                    {"Cancel this customer order?"}
                 </DialogTitle>
                 {submitLoading &&
                     <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -1431,8 +1437,8 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                 }
                 <DialogActions>
                     <Button onClick={handleSubmitCloseModal}>Cancel</Button>
-                    <Button onClick={updateShopOrderTransactionStatus} autoFocus>
-                        Agree
+                    <Button color="error" variant="contained" onClick={updateShopOrderTransactionStatus} autoFocus>
+                        Cancel order
                     </Button>
                 </DialogActions>
             </Dialog>

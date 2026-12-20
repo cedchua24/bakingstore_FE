@@ -26,6 +26,7 @@ import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
+import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 import StockSearchBar from './StockSearchBar';
 import { formatSupplierSentTracking, isSentToSupplier } from './supplierOrderTracking';
 
@@ -441,6 +442,13 @@ const StockList = () => {
                                                 </button>
                                                 <Link to={"/viewStockTransactionList/" + currentProduct.id}>Modify History</Link>
                                                 <Link to={"/viewOutOfStockHistory/" + currentProduct.id}>OOS history</Link>
+                                                <Link
+                                                    to={`/inventory-control-center?tab=movements&product_id=${currentProduct.id}&product_name=${encodeURIComponent(currentProduct.product_name)}`}
+                                                    className="stock-list-actions__movements"
+                                                    title={`View inventory movements for ${currentProduct.product_name}`}
+                                                >
+                                                    <SwapVertRoundedIcon />Movements
+                                                </Link>
                                             </div>
                                         </td>
                                     </tr>

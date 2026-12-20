@@ -210,6 +210,15 @@ class ShopOrderTransactionService {
     updateDate(id, data) {
         return axios.put(`/api/shopOrderTransaction/updateDate/${id}`, data);
     }
+    cancel(id, data) {
+        return axios.put(`/api/shopOrderTransaction/${id}/cancel`, data);
+    }
+    fetchCancelledOrders(params = {}) {
+        return axios.get('/api/shopOrderTransaction/reports/cancelledOrders', { params });
+    }
+    fetchCancelledOrderDetails(id) {
+        return axios.get(`/api/shopOrderTransaction/reports/cancelledOrders/${id}`);
+    }
     delete(brand) {
         return axios.delete(`/api/shopOrderTransaction/${brand}`);
     }

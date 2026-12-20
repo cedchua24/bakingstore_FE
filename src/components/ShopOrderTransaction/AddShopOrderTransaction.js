@@ -17,6 +17,7 @@ import Typography from '@mui/material/Typography';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ShopOrderTransactionService from "./ShopOrderTransactionService";
+import { getAuthUserIdFromCookie } from "../User/authSession";
 
 const AddShopOrderTransaction = (props) => {
     const navigate = useNavigate();
@@ -31,7 +32,7 @@ const AddShopOrderTransaction = (props) => {
         checker: 0,
         type: 1,
         sales_rep_id: 0,
-        user_id: localStorage.getItem('auth_user_id'),
+        user_id: getAuthUserIdFromCookie(),
         created_at: '',
         updated_at: ''
     });

@@ -107,8 +107,15 @@
     border-color: #bdccec;
 }
 
-.stock-list-actions button svg {
+.stock-list-actions button svg,
+.stock-list-actions a svg {
     font-size: 13px;
+}
+
+.stock-list-actions .stock-list-actions__movements {
+    color: #18704a;
+    background: #ecf8f2;
+    border-color: #c6e9d8;
 }
 
 .stock-list-modal__header {
