@@ -148,8 +148,9 @@ const NavBar = () => {
                     </Nav>
                     <Nav className="me-auto">
                         <NavDropdown title="Stock" id="basic-nav-dropdown">
+                            <NavDropdown.Item href="/inventory">Inventory Overview</NavDropdown.Item>
+                            <NavDropdown.Item href="/inventory-control-center">Inventory Control Center</NavDropdown.Item>
                             <NavDropdown.Item href="/addStock">Add Stock</NavDropdown.Item>
-                            <NavDropdown.Item href="/addStock">Inventory Overview</NavDropdown.Item>
                             <NavDropdown.Item href="/stockWarning">Low Stock Alerts</NavDropdown.Item>
                         </NavDropdown>
                     </Nav>
@@ -183,7 +184,7 @@ const NavBar = () => {
                         <NavDropdown title="Reports" id="basic-nav-dropdown">
                             <NavDropdown.Item href="/shopOrderTransaction/transactionReportList">Transaction Report List</NavDropdown.Item>
                             <NavDropdown.Item href="/shopOrderTransaction/pendingTransactionList">Pending Transaction List</NavDropdown.Item>
-                            <NavDropdown.Item href="/shopOrderTransaction/cancelTransactionList">Cancel Transaction List</NavDropdown.Item>
+                            <NavDropdown.Item href="/shopOrderTransaction/cancelTransactionList">Cancelled Orders</NavDropdown.Item>
                             <NavDropdown.Item href="/reports/reportCustomerSorted">Customer Record List</NavDropdown.Item>
                             <NavDropdown.Item href="/customerOrderActivity">All Customer Order Activity</NavDropdown.Item>
                             <NavDropdown.Item href="/reports/reportProductSorted">Product Sold Record List</NavDropdown.Item>

@@ -19,8 +19,11 @@ class ShopOrderService {
     update(id, data) {
         return axios.put(`/api/shopOrder/${id}`, data);
     }
+    cancel(id, data) {
+        return axios.put(`/api/shopOrder/${id}/cancel`, data);
+    }
     delete(brand, data) {
-        return axios.delete(`/api/shopOrder/${brand}`, data);
+        return axios.delete(`/api/shopOrder/${brand}`, { data });
     }
     deleteAll() {
         return axios.delete(`/api/shopOrder`);

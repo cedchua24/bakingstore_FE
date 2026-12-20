@@ -84,6 +84,7 @@ import StorageRoundedIcon from '@mui/icons-material/StorageRounded';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn';
 import ChecklistIcon from '@mui/icons-material/Checklist';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import moment from "moment";
 import ShopService from "../Shop/ShopService";
 import { normalizeShopColor } from "../Shop/shopBranding";
@@ -661,7 +662,12 @@ export default function PersistentDrawerLeft() {
     const [stock, setStock] = useState([
         {
             "name": "Inventory Overview",
-            "url": "/addStock",
+            "url": "/inventory",
+            "icon": <ListIcon />
+        },
+        {
+            "name": "Inventory Control Center",
+            "url": "/inventory-control-center",
             "icon": <ListIcon />
         },
         {
@@ -838,6 +844,11 @@ export default function PersistentDrawerLeft() {
             "name": "Pending/Floated Product",
             "url": "/shopOrderTransaction/pendingProduct",
             "icon": <ListIcon />
+        },
+        {
+            "name": "Cancelled Transactions",
+            "url": "/shopOrderTransaction/cancelTransactionList",
+            "icon": <CancelOutlinedIcon />
         }
 
     ]);
