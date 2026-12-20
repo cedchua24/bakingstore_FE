@@ -121,6 +121,7 @@ import CompletedOrder from "./components/OrderSupplierTransaction/CompletedOrder
 import CompletedCustomerOrder from "./components/OrderCustomerList/CompletedCustomerOrder";
 import UpdateCustomerOrder from "./components/OrderCustomerList/UpdateCustomerOrder";
 import Stock from "./components/Stock/Stock";
+import InventoryControlCenter from "./components/Inventory/InventoryOverview";
 import StockWarning from "./components/Stock/StockWarning";
 import NoStockWarning from "./components/Stock/NoStockWarning";
 import OutOfStockReturn from "./components/Stock/OutOfStockReturn";
@@ -209,6 +210,7 @@ import ViewFloatedOrders from "./components/ShopOrderTransaction/ViewFloatedOrde
 
 
 import CancelTransactionList from "./components/ShopOrderTransaction/CancelTransactionList";
+import CancelledOrderDetails from "./components/ShopOrderTransaction/CancelledOrderDetails";
 import ShorOrderTransactionList from "./components/ShopOrderTransaction/ShorOrderTransactionList";
 import SearchTransaction from "./components/ShopOrderTransaction/SearchTransaction";
 import CompletedShopOrderTransaction from "./components/ShopOrderTransaction/CompletedShopOrderTransaction";
@@ -534,6 +536,8 @@ const App = () => {
           <Route exact path="/completedOrder/:id" element={<CompletedOrder />} />
 
           <Route path="/addStock" element={<Stock />} />
+          <Route path="/inventory" element={<Stock />} />
+          <Route path="/inventory-control-center" element={<InventoryControlCenter />} />
           <Route exact path="/editStock/:id" element={<EditStock />} />
           <Route exact path="/stockWarning" element={<StockWarning />} />
           <Route exact path="/noStockWarning" element={<NoStockWarning />} />
@@ -683,6 +687,7 @@ const App = () => {
 
 
           <Route exact path="/shopOrderTransaction/cancelTransactionList/" element={<CancelTransactionList />} />
+          <Route exact path="/shopOrderTransaction/cancelTransactionList/:id" element={<CancelledOrderDetails />} />
           <Route exact path="/shopOrderTransaction/finalizeShopOrder/:id" element={<FinalizeShopOrder />} />
           <Route exact path="/shopOrderTransaction/completedShopOrderTransaction/:id" element={<CompletedShopOrderTransaction />} />
           <Route exact path="/shopOrderTransaction/printShopBranch/:id" element={<PrintShopBranch />} />

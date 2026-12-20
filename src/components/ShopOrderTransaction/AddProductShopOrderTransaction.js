@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import ShopOrderTransactionService from "./ShopOrderTransactionService";
 import ShopOrderService from "../OtherService/ShopOrderService";
 import MarkUpPriceService from "../MarkUpPrice/MarkUpPriceService.service";
 import PrintingTransactionService from "../PrintingTransaction/PrintingTransactionService";
+import InventoryService from "../Inventory/InventoryService";
+import { getAuthUserIdFromCookie } from "../User/authSession";
 import { formatDecimal } from "../../utils/numberFormat";
 
 import Autocomplete from '@mui/material/Autocomplete';
@@ -16,6 +18,8 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -26,6 +30,7 @@ import Step from '@mui/material/Step';
 import StepLabel from '@mui/material/StepLabel';
 import Typography from '@mui/material/Typography'
 import UpdateIcon from '@mui/icons-material/Update';
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import StorefrontIcon from '@mui/icons-material/Storefront';
@@ -107,10 +112,32 @@ const productHasPrintingTag = (product) => {
     });
 };
 
+const inventoryMovementLabel = (movement) => {
+    const change = Number(movement.quantity_change_pc || 0);
+    const absolutePieces = Math.abs(change);
+    const sign = change < 0 ? '−' : change > 0 ? '+' : '';
+    const perPack = Math.max(Number(movement.pieces_per_pack || 1), 1);
+    if (perPack > 1 && absolutePieces % perPack === 0) {
+        const packs = absolutePieces / perPack;
+        const unit = movement.packaging || 'Box';
+        const unitLabel = packs === 1 ? unit : (/box$/i.test(unit) ? `${unit}es` : `${unit}s`);
+        return `${sign}${formatDecimal(packs)} ${unitLabel} (${sign}${formatDecimal(absolutePieces)} pc)`;
+    }
+    return `${sign}${formatDecimal(absolutePieces)} pc`;
+};
+
+const customerOrderMovementDetail = (movement) => {
+    const reason = String(movement.reason || '').toLowerCase();
+    if (reason.includes('cancel') || reason.includes('removed from order')) return 'Product cancelled';
+    if (reason.includes('order line edited') || reason.includes('order quantity edited')) return 'Order edited';
+    return '—';
+};
+
 const AddProductCustomerOrderTransaction = () => {
 
     const { id } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     useEffect(() => {
         fetchShopOrderTransaction(id);
@@ -193,8 +220,13 @@ const AddProductCustomerOrderTransaction = () => {
 
     const [orderShopDTO, setOrderShopDTO] = useState({
         shopOrderTransaction: {},
-        shopOrderList: []
+        shopOrderList: [],
+        cancelledShopOrderList: []
     });
+    const [productTab, setProductTab] = useState(() => searchParams.get('tab') === 'cancelled' ? 1 : 0);
+    const isCancelledTransaction = Number(shopOrderTransaction.status) === 3;
+    const [movementHistoryByLine, setMovementHistoryByLine] = useState({});
+    const [historyProduct, setHistoryProduct] = useState(null);
 
     const [orderSupplierModal, setOrderSupplierModal] = useState({
         id: 0,
@@ -326,7 +358,10 @@ const AddProductCustomerOrderTransaction = () => {
 
 
                     ShopOrderService.sanctum().then(() => {
-                        ShopOrderService.create(orderShop)
+                        ShopOrderService.create({
+                            ...orderShop,
+                            user_id: Number(getAuthUserIdFromCookie()) || null,
+                        })
                             .then(async response => {
 
                                 if (response.data.code == 200) {
@@ -418,7 +453,7 @@ const AddProductCustomerOrderTransaction = () => {
 
         const response = await PrintingTransactionService.create({
             shop_order_transaction_id: id,
-            order_coordinator_id: localStorage.getItem('auth_user_id'),
+            order_coordinator_id: getAuthUserIdFromCookie(),
             logo: 'PENDING',
             plate: false,
             mock_up_status: 'PENDING',
@@ -693,18 +728,42 @@ const AddProductCustomerOrderTransaction = () => {
     const fetchShopOrderDTO = async (id) => {
         await ShopOrderService.fetchShopOrderDTO(id)
             .then(response => {
-                setOrderShopDTO(response.data);
+                setOrderShopDTO({
+                    ...response.data,
+                    shopOrderList: response.data.shopOrderList || [],
+                    cancelledShopOrderList: response.data.cancelledShopOrderList || [],
+                });
                 const totalPrice = response.data.shopOrderTransaction.shop_order_transaction_total_price;
                 const subtotal = totalPrice / (1 + TAX_RATE);
 
                 setinvoiceSubtotal(subtotal);
                 setinvoiceTaxes(totalPrice - subtotal);
                 setinvoiceTotal(totalPrice);
+                fetchOrderMovementHistory(id);
             })
             .catch(e => {
                 console.log("error", e)
             });
     }
+
+    const fetchOrderMovementHistory = async (transactionId) => {
+        try {
+            const response = await InventoryService.getMovements({
+                source_shop_transaction_id: transactionId,
+                all_dates: 1,
+                per_page: 200,
+            });
+            const grouped = (response.data?.data || []).reduce((result, movement) => {
+                const lineId = Number(movement.reference_id);
+                if (!result[lineId]) result[lineId] = [];
+                result[lineId].push(movement);
+                return result;
+            }, {});
+            setMovementHistoryByLine(grouped);
+        } catch (error) {
+            setMovementHistoryByLine({});
+        }
+    };
 
 
     const saveCustomerOrder = (event) => {
@@ -732,21 +791,19 @@ const AddProductCustomerOrderTransaction = () => {
         setSubmitLoading(true);
         console.log("test", orderSupplierModal);
         console.log("deleteId", deleteId);
-        const printingTransactionId = shopOrderTransaction.printing_transaction_id;
-        ShopOrderService.delete(deleteId, orderSupplierModal)
+        ShopOrderService.cancel(deleteId, {
+            ...orderSupplierModal,
+            user_id: Number(getAuthUserIdFromCookie()) || null,
+        })
             .then(async response => {
-                const refreshedTransaction = await fetchShopOrderTransaction(id);
-
-                if (printingTransactionId && refreshedTransaction && !refreshedTransaction.printing_transaction_id) {
-                    await PrintingTransactionService.delete(printingTransactionId);
-                }
+                await fetchShopOrderTransaction(id);
 
                 setOpen(false);
                 setDeleteOpenModal(false);
                 window.scrollTo(0, 0);
                 setValidator({
                     severity: 'success',
-                    message: 'Successfuly Deleted!',
+                    message: 'Product cancelled successfully!',
                     isShow: true,
                 });
                 fetchShopOrderDTO(id);
@@ -800,7 +857,10 @@ const AddProductCustomerOrderTransaction = () => {
             setSubmitLoading(false);
         } else {
 
-            ShopOrderService.update(orderSupplierModal.id, orderSupplierModal)
+            ShopOrderService.update(orderSupplierModal.id, {
+                ...orderSupplierModal,
+                user_id: Number(getAuthUserIdFromCookie()) || null,
+            })
                 .then(response => {
                     console.log(response.data);
                     setSubmitLoading(false);
@@ -978,7 +1038,7 @@ const AddProductCustomerOrderTransaction = () => {
                                 <Chip size="small" variant="outlined" label={`Ref #${shopOrderTransaction.id || id}`} />
                             </Stack>
                             <Typography variant="h4" component="h1" sx={{ fontWeight: 700, letterSpacing: 0 }}>
-                                Add Products
+                                {isCancelledTransaction ? 'Cancelled Order' : 'Add Products'}
                             </Typography>
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap', rowGap: 1 }}>
                                 <Typography color="text.secondary">
@@ -1011,6 +1071,11 @@ const AddProductCustomerOrderTransaction = () => {
 
                 {validator.isShow &&
                     <Alert variant="filled" severity={validator.severity} sx={{ mb: 2 }}>{validator.message}</Alert>
+                }
+                {isCancelledTransaction &&
+                    <Alert severity="error" sx={{ mb: 2 }}>
+                        This order is cancelled and read-only. Its products and inventory history are retained for viewing only. Create a new customer order to sell these products again.
+                    </Alert>
                 }
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.15fr) minmax(320px, .85fr)' }, gap: 2, mb: 2 }}>
@@ -1079,7 +1144,7 @@ const AddProductCustomerOrderTransaction = () => {
                     </Paper>
                 </Box>
 
-                <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, borderRadius: 2, border: '1px solid #e5e7eb', mb: 2 }}>
+                {!isCancelledTransaction && <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, borderRadius: 2, border: '1px solid #e5e7eb', mb: 2 }}>
                     <form onSubmit={saveCustomerOrder}>
                         <Stack spacing={2.5}>
                             <Box>
@@ -1355,16 +1420,25 @@ const AddProductCustomerOrderTransaction = () => {
                             </Box>
                         </Stack>
                     </form>
-                </Paper>
+                </Paper>}
 
                 <Paper elevation={0} sx={{ borderRadius: 2, border: '1px solid #e5e7eb', overflow: 'hidden', mb: 2 }}>
                     <Box sx={{ p: { xs: 2, md: 3 }, pb: 0 }}>
                         <Typography variant="h6" sx={{ fontWeight: 700 }}>Products in Order</Typography>
                         <Typography variant="body2" color="text.secondary">
-                            Review, edit, or remove items before finalizing.
+                            Review active items or open the retained record of cancelled products.
                         </Typography>
+                        <Tabs
+                            value={productTab}
+                            onChange={(_, nextTab) => setProductTab(nextTab)}
+                            sx={{ mt: 1.5, borderBottom: '1px solid #e5e7eb' }}
+                            aria-label="Order product status"
+                        >
+                            <Tab label={`Active Products (${orderShopDTO.shopOrderList.length})`} />
+                            <Tab label={`Cancelled Products (${orderShopDTO.cancelledShopOrderList.length})`} />
+                        </Tabs>
                     </Box>
-                    <TableContainer sx={{ mt: 2 }}>
+                    {productTab === 0 && <TableContainer>
                         <Table sx={{ minWidth: 860 }} aria-label="shop order items">
                             <TableHead>
                                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
@@ -1389,7 +1463,10 @@ const AddProductCustomerOrderTransaction = () => {
                                 ) : orderShopDTO.shopOrderList.map((row) => (
                                     <TableRow key={row.id} hover>
                                         <TableCell>
-                                            <Typography sx={{ fontWeight: 600 }}>{row.product_name}</Typography>
+                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                <Typography sx={{ fontWeight: 600 }}>{row.product_name}</Typography>
+                                                {(movementHistoryByLine[row.id]?.length || 0) > 1 && <Chip label="Edited" size="small" color="warning" variant="outlined" />}
+                                            </Stack>
                                             <Typography variant="body2" color="text.secondary">{itemDescription(row)}</Typography>
                                         </TableCell>
                                         <TableCell align="right">{row.shop_order_quantity}</TableCell>
@@ -1399,12 +1476,17 @@ const AddProductCustomerOrderTransaction = () => {
                                         <TableCell align="right">{numberFormat(row.shop_order_price)}</TableCell>
                                         <TableCell align="right" sx={{ fontWeight: 700 }}>{numberFormat(row.shop_order_total_price)}</TableCell>
                                         <TableCell align="right">
+                                            {(movementHistoryByLine[row.id]?.length || 0) > 1 && <Tooltip title="View edit history">
+                                                <IconButton onClick={() => setHistoryProduct(row)} color="warning">
+                                                    <HistoryRoundedIcon />
+                                                </IconButton>
+                                            </Tooltip>}
                                             <Tooltip title="Update">
                                                 <IconButton onClick={(e) => handleOpen(row.id, e)} color="primary">
                                                     <UpdateIcon />
                                                 </IconButton>
                                             </Tooltip>
-                                            <Tooltip title="Delete">
+                                            <Tooltip title="Cancel product">
                                                 <IconButton onClick={(e) => openDelete(row.id, e)} color="error">
                                                     <DeleteIcon />
                                                 </IconButton>
@@ -1420,8 +1502,86 @@ const AddProductCustomerOrderTransaction = () => {
                                 </TableRow>
                             </TableBody>
                         </Table>
-                    </TableContainer>
+                    </TableContainer>}
+
+                    {productTab === 1 && <TableContainer>
+                        <Table sx={{ minWidth: 980 }} aria-label="cancelled shop order items">
+                            <TableHead>
+                                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                    <TableCell sx={{ fontWeight: 700 }}>Product</TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 700 }}>Qty.</TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 700 }}>Unit</TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 700 }}>Price</TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 700 }}>Original Total</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>Cancelled</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>Cancelled By</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>Reason</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {orderShopDTO.cancelledShopOrderList.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                                            <Typography sx={{ fontWeight: 600 }}>No cancelled products</Typography>
+                                            <Typography variant="body2" color="text.secondary">Cancelled items will remain visible here for audit history.</Typography>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : orderShopDTO.cancelledShopOrderList.map((row) => (
+                                    <TableRow key={row.id} hover>
+                                        <TableCell>
+                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                <Typography sx={{ fontWeight: 600 }}>{row.product_name}</Typography>
+                                                <Chip label="Cancelled" size="small" color="error" variant="outlined" />
+                                            </Stack>
+                                            <Typography variant="body2" color="text.secondary">{itemDescription(row)}</Typography>
+                                        </TableCell>
+                                        <TableCell align="right">{row.shop_order_quantity}</TableCell>
+                                        <TableCell align="right">{row.unit}</TableCell>
+                                        <TableCell align="right">{numberFormat(row.fixed_price)}</TableCell>
+                                        <TableCell align="right" sx={{ fontWeight: 700 }}>{numberFormat(row.shop_order_total_price)}</TableCell>
+                                        <TableCell>{row.cancelled_at ? new Date(row.cancelled_at).toLocaleString() : '—'}</TableCell>
+                                        <TableCell>{row.cancelled_by_name || 'Unknown'}</TableCell>
+                                        <TableCell>{row.cancellation_reason || 'Product cancelled from order'}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>}
                 </Paper>
+
+                <Dialog open={Boolean(historyProduct)} onClose={() => setHistoryProduct(null)} fullWidth maxWidth="md">
+                    <DialogTitle>
+                        Customer order edit history
+                        <Typography variant="body2" color="text.secondary">{historyProduct?.product_name}</Typography>
+                    </DialogTitle>
+                    <DialogContent dividers>
+                        <TableContainer>
+                            <Table size="small" aria-label="product order edit history">
+                                <TableHead>
+                                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                        <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Details</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Change</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Piece balance</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>User</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {(movementHistoryByLine[historyProduct?.id] || []).map((movement) => <TableRow key={movement.id}>
+                                        <TableCell>{new Date(movement.occurred_at).toLocaleString()}</TableCell>
+                                        <TableCell><Chip size="small" label={String(movement.movement_type || '').replaceAll('_', ' ')} color={Number(movement.quantity_change_pc) < 0 ? 'error' : 'success'} variant="outlined" /></TableCell>
+                                        <TableCell>{customerOrderMovementDetail(movement)}</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, color: Number(movement.quantity_change_pc) < 0 ? 'error.main' : 'success.main' }}>{inventoryMovementLabel(movement)}</TableCell>
+                                        <TableCell>{formatDecimal(movement.quantity_before_pc)} → <b>{formatDecimal(movement.quantity_after_pc)} pc</b></TableCell>
+                                        <TableCell>{movement.user_name || 'System'}</TableCell>
+                                    </TableRow>)}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    </DialogContent>
+                    <DialogActions><Button onClick={() => setHistoryProduct(null)}>Close</Button></DialogActions>
+                </Dialog>
 
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
                     <Button
@@ -1459,10 +1619,10 @@ const AddProductCustomerOrderTransaction = () => {
                     onClose={handleDeleteCloseModal}
                     aria-labelledby="alert-dialog-title"
                 >
-                    <DialogTitle id="alert-dialog-title">Delete product?</DialogTitle>
+                    <DialogTitle id="alert-dialog-title">Cancel product?</DialogTitle>
                     <DialogContent>
                         <Typography color="text.secondary">
-                            This item will be removed from the order.
+                            This item will be marked as cancelled and its stock will be restored. Its audit record will be retained.
                         </Typography>
                         {submitLoading &&
                             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
@@ -1473,7 +1633,7 @@ const AddProductCustomerOrderTransaction = () => {
                     <DialogActions>
                         <Button onClick={handleDeleteCloseModal}>Cancel</Button>
                         <Button color="error" variant="contained" onClick={(e) => deleteOrderTransaction(deleteId, e)} autoFocus>
-                            Delete
+                            Cancel product
                         </Button>
                     </DialogActions>
                 </Dialog>
