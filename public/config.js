@@ -2,14 +2,14 @@
 // COMMONWEALTH — ACTIVE
 // Comment out this block when deploying the Caloocan portal.
 // ============================================================
-window.__APP_CONFIG__ = {
-  OPERATIONS_API_URL: "https://commonwealth-api.mdrbakingsupplies.com",
-  ACCOUNTING_API_URL: "https://accounting-api.mdrbakingsupplies.com/api",
-  ACCOUNTING_SOURCE: "bakingstore-branch-1",
-  ACCOUNTING_EXTERNAL_BRANCH_ID: "5",
-  ACCOUNTING_MASTER_SOURCE: "bakingstore",
-  BRANCH_DISPLAY_NAME: "MDR Commonwealth"
-};
+// window.__APP_CONFIG__ = {
+//   OPERATIONS_API_URL: "https://commonwealth-api.mdrbakingsupplies.com",
+//   ACCOUNTING_API_URL: "https://accounting-api.mdrbakingsupplies.com/api",
+//   ACCOUNTING_SOURCE: "bakingstore-branch-1",
+//   ACCOUNTING_EXTERNAL_BRANCH_ID: "5",
+//   ACCOUNTING_MASTER_SOURCE: "bakingstore",
+//   BRANCH_DISPLAY_NAME: "MDR Commonwealth"
+// };
 
 // ============================================================
 // CALOOCAN — INACTIVE
@@ -17,15 +17,18 @@ window.__APP_CONFIG__ = {
 // when deploying the Caloocan portal.
 // ============================================================
 /*
-window.__APP_CONFIG__ = {
-  OPERATIONS_API_URL: "https://caloocan-api.mdrbakingsupplies.com",
-  ACCOUNTING_API_URL: "https://accounting-api.mdrbakingsupplies.com/api",
-  ACCOUNTING_SOURCE: "bakingstore-branch-2",
-  ACCOUNTING_EXTERNAL_BRANCH_ID: "8",
-  ACCOUNTING_MASTER_SOURCE: "bakingstore",
-  BRANCH_DISPLAY_NAME: "MDR Caloocan"
-};
 */
+
+
+// window.__APP_CONFIG__ = {
+//   OPERATIONS_API_URL: "https://caloocan-api.mdrbakingsupplies.com",
+//   ACCOUNTING_API_URL: "https://accounting-api.mdrbakingsupplies.com/api",
+//   ACCOUNTING_SOURCE: "bakingstore-branch-2",
+//   ACCOUNTING_EXTERNAL_BRANCH_ID: "8",
+//   ACCOUNTING_MASTER_SOURCE: "bakingstore",
+//   BRANCH_DISPLAY_NAME: "MDR Caloocan"
+// };
+
 
 // ============================================================
 // LOCAL DEVELOPMENT — INACTIVE
