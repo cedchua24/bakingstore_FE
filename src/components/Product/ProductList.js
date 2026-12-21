@@ -6,6 +6,7 @@ import CategoryServiceService from "../Category/CategoryService.service";
 import SupplierServiceService from "../Supplier/SupplierService.service";
 import OrderSupplierServiceService from "../OrderSupplierTransaction/OrderSupplierServiceService";
 import { formatDecimal } from "../../utils/numberFormat";
+import { isLowStock, packStock, stockForWarning } from "../../utils/inventoryStock";
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -114,15 +115,12 @@ const ProductList = () => {
     const filteredProducts = products;
 
     const totalInventoryValue = products.reduce(
-        (total, product) => total + (Number(product.price || 0) * Number(product.stock || 0)),
+        (total, product) => total + (Number(product.price || 0) * packStock(product)),
         0
     );
 
     const lowStockCount = products.filter(product => {
-        const currentStock = product.stock_warning_type === 'RETAIL'
-            ? Number(product.stock_pc || 0)
-            : Number(product.stock || 0);
-        return currentStock <= Number(product.stock_warning || 0);
+        return isLowStock(product);
     }).length;
 
     const numberFormat = (value) => new Intl.NumberFormat('en-PH', {
@@ -336,9 +334,7 @@ const ProductList = () => {
                         </thead>
                         <tbody>
                             {filteredProducts.length > 0 ? filteredProducts.map(product => {
-                                const warningStock = product.stock_warning_type === 'RETAIL'
-                                    ? Number(product.stock_pc || 0)
-                                    : Number(product.stock || 0);
+                                const warningStock = stockForWarning(product);
                                 const isLowStock = warningStock <= Number(product.stock_warning || 0);
 
                                 return (
@@ -356,7 +352,7 @@ const ProductList = () => {
                                         <td><strong className="product-list-price">{numberFormat(product.price)}</strong></td>
                                         <td>
                                             <div className="product-list-stock">
-                                                <div><span>Wholesale</span><strong>{product.stock ?? 0}</strong></div>
+                                                <div><span>Wholesale</span><strong>{packStock(product)}</strong></div>
                                                 <div><span>Pieces</span><strong>{product.stock_pc ?? 0}</strong></div>
                                             </div>
                                         </td>
@@ -366,7 +362,7 @@ const ProductList = () => {
                                                 <span>{product.stock_warning_type || 'WHOLESALE'}</span>
                                             </div>
                                         </td>
-                                        <td><strong>{numberFormat(Number(product.price || 0) * Number(product.stock || 0))}</strong></td>
+                                        <td><strong>{numberFormat(Number(product.price || 0) * packStock(product))}</strong></td>
                                         <td>
                                             <span className={product.disabled === 0 ? 'product-list-status product-list-status--active' : 'product-list-status product-list-status--disabled'}>
                                                 {product.disabled === 0

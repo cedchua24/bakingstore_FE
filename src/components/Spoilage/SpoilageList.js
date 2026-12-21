@@ -102,8 +102,6 @@ const SpoilageList = (props) => {
             newStocks: e.target.value,
         });
 
-        let v = product.stock + Number(e.target.value);
-        let x = product.stock_pc + Number(e.target.value);
         // if (product.pack === 'Box') {
         //     if (v < 0) {
         //         setErrorStock(true);

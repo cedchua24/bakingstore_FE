@@ -1,4 +1,5 @@
 import { formatCurrency } from "../../utils/numberFormat";
+import { packStock } from "../../utils/inventoryStock";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
@@ -181,7 +182,7 @@ const AddProductCustomerOrderTransaction = () => {
                     message: 'Please insert Quantity',
                     isShow: true,
                 });
-            } else if (orderCustomer.quantity > product.stock) {
+            } else if (Number(orderCustomer.quantity) > packStock(product)) {
                 setValidator({
                     severity: 'error',
                     message: 'Quantity is more than to Stock',
@@ -436,7 +437,7 @@ const AddProductCustomerOrderTransaction = () => {
                 isShow: true,
             });
             setSubmitLoading(false);
-        } else if (orderSupplierModal.stock !== undefined && Number(orderSupplierModal.quantity) > Number(orderSupplierModal.stock)) {
+        } else if (Number(orderSupplierModal.quantity) > packStock(orderSupplierModal)) {
             setValidatorModal({
                 severity: 'error',
                 message: 'Quantity is more than to Stock',

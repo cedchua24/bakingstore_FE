@@ -8,6 +8,7 @@ import SupplierServiceService from "../Supplier/SupplierService.service";
 import OutOfStockUpdateService from "../OtherService/OutOfStockUpdateService";
 import { getAuthUserIdFromCookie } from '../User/authSession';
 import { formatDecimal } from "../../utils/numberFormat";
+import { packStock } from "../../utils/inventoryStock";
 
 import Autocomplete from '@mui/material/Autocomplete';
 import Modal from '@mui/material/Modal';
@@ -142,7 +143,7 @@ const StockList = () => {
     const lowStockCount = products.filter(currentProduct => {
         const currentStock = currentProduct.stock_warning_type === 'RETAIL'
             ? Number(currentProduct.stock_pc || 0)
-            : Number(currentProduct.stock || 0);
+            : packStock(currentProduct);
         return currentStock <= Number(currentProduct.stock_warning || 0);
     }).length;
 
@@ -352,9 +353,13 @@ const StockList = () => {
                         </thead>
                         <tbody>
                             {filteredProducts.length > 0 ? filteredProducts.map(currentProduct => {
-                                const warningStock = currentProduct.stock_warning_type === 'RETAIL'
-                                    ? Number(currentProduct.stock_pc || 0)
-                                    : Number(currentProduct.stock || 0);
+                                const piecesPerPack = Math.max(Number(currentProduct.quantity || 1), 1);
+                                const pieceStock = Number(currentProduct.stock_pc || 0);
+                                const fullPackStock = Math.floor(pieceStock / piecesPerPack);
+                                const isSingleUnit = piecesPerPack === 1;
+                                const warningStock = currentProduct.stock_warning_type === 'RETAIL' || isSingleUnit
+                                    ? pieceStock
+                                    : fullPackStock;
                                 const isLowStock = warningStock <= Number(currentProduct.stock_warning || 0);
 
                                 return (
@@ -380,8 +385,14 @@ const StockList = () => {
                                         </td>
                                         <td>
                                             <div className="stock-warning-levels">
-                                                <div><span>Wholesale</span><strong>{currentProduct.stock ?? 0}</strong></div>
-                                                <div><span>Pieces</span><strong>{currentProduct.stock_pc ?? 0}</strong></div>
+                                                {isSingleUnit ? (
+                                                    <div><span>Pieces</span><strong>{pieceStock}</strong></div>
+                                                ) : (
+                                                    <>
+                                                        <div><span>Full packs</span><strong>{fullPackStock}</strong></div>
+                                                        <div><span>Pieces</span><strong>{pieceStock}</strong></div>
+                                                    </>
+                                                )}
                                                 {isLowStock && (
                                                     <span className="stock-warning-critical">
                                                         <WarningAmberRoundedIcon />Low stock

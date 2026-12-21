@@ -6,6 +6,7 @@ import CategoryServiceService from "../Category/CategoryService.service";
 import CustomerService from "../Customer/CustomerService";
 import OutOfStockUpdateService from "../OtherService/OutOfStockUpdateService";
 import { formatDecimal } from "../../utils/numberFormat";
+import { isOutOfStock } from "../../utils/inventoryStock";
 
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -64,9 +65,7 @@ const OutOfStockReturn = () => {
         : (Array.isArray(productList) ? productList : []);
     const filteredProducts = products.filter(item => matchesStockSearch(item, searchQuery));
 
-    const outOfStockCount = products.filter(
-        product => Number(product.stock || 0) === 0 && Number(product.stock_pc || 0) === 0
-    ).length;
+    const outOfStockCount = products.filter(isOutOfStock).length;
 
     const fetchProducts = () => {
         setLoading(true);

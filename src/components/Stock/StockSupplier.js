@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import ProductServiceService from "../Product/ProductService.service";
 import SupplierService from "../Supplier/SupplierService.service";
 import { formatDecimal } from "../../utils/numberFormat";
+import { isLowStock, packStock, stockForWarning } from "../../utils/inventoryStock";
 
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
@@ -59,10 +60,7 @@ const StockSupplier = () => {
     );
 
     const lowStockCount = products.filter(product => {
-        const currentStock = product.stock_warning_type === 'RETAIL'
-            ? Number(product.stock_pc || 0)
-            : Number(product.stock || 0);
-        return currentStock <= Number(product.stock_warning || 0);
+        return isLowStock(product);
     }).length;
 
     const formatMoney = (value) => new Intl.NumberFormat('en-PH', {
@@ -184,9 +182,7 @@ const StockSupplier = () => {
                         </thead>
                         <tbody>
                             {filteredProducts.length > 0 ? filteredProducts.map(product => {
-                                const warningStock = product.stock_warning_type === 'RETAIL'
-                                    ? Number(product.stock_pc || 0)
-                                    : Number(product.stock || 0);
+                                const warningStock = stockForWarning(product);
                                 const isLowStock = warningStock <= Number(product.stock_warning || 0);
 
                                 return (
@@ -205,7 +201,7 @@ const StockSupplier = () => {
                                         <td><strong className="stock-supplier-price">{formatMoney(product.price)}</strong></td>
                                         <td>
                                             <div className="stock-warning-levels">
-                                                <div><span>Wholesale</span><strong>{product.stock ?? 0}</strong></div>
+                                                <div><span>Wholesale</span><strong>{packStock(product)}</strong></div>
                                                 <div><span>Pieces</span><strong>{product.stock_pc ?? 0}</strong></div>
                                                 {isLowStock && (
                                                     <span className="stock-warning-critical">

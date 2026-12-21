@@ -10,6 +10,7 @@ import VipProductService from "./VipProductService";
 import VipProductTransactionService from "./VipProductTransactionService";
 import CentralCustomerPaymentService from "../Accounting/CentralCustomerPaymentService";
 import { ACCOUNTING_TOKEN_KEY } from "../Accounting/accountingApi";
+import { isLowStock, isOutOfStock as productIsOutOfStock, packStock } from "../../utils/inventoryStock";
 import {
     formatSupplierSentTracking,
     isSentToSupplier,
@@ -81,16 +82,11 @@ const getSupplierOrderUnit = (product, orderType) => (
         : (product.variation || "")
 );
 
-const isOutOfStock = (product) => (
-    Number(product.stock || 0) === 0 && Number(product.stock_pc || 0) === 0
-);
+const isOutOfStock = (product) => productIsOutOfStock(product);
 
 const isStockWarning = (product) => {
     if (isOutOfStock(product)) return false;
-    const currentStock = product.stock_warning_type === "RETAIL"
-        ? Number(product.stock_pc || 0)
-        : Number(product.stock || 0);
-    return currentStock <= Number(product.stock_warning || 0);
+    return isLowStock(product);
 };
 
 const styles = {
@@ -609,7 +605,7 @@ const VipProductTransactionReport = () => {
                                     </td>
                                     <td>
                                         <strong>
-                                            {formatNumber(product.stock)} {product.packaging || "Box"} / {formatNumber(product.stock_pc)} Pc
+                                            {formatNumber(packStock(product))} {product.packaging || "Box"} / {formatNumber(product.stock_pc)} Pc
                                         </strong>
                                         <div style={outOfStock ? styles.danger : (stockWarning ? styles.warning : styles.healthy)}>
                                             {outOfStock ? "Out of Stock" : (stockWarning ? "Low Stock" : "Healthy")}

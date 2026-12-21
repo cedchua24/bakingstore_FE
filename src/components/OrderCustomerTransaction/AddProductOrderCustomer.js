@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { packStock } from "../../utils/inventoryStock";
 
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -117,7 +118,7 @@ const AddProductOrderCustomer = (props) => {
           message: 'Please insert Quantity',
           isShow: true,
         });
-      } else if (orderCustomer.quantity > product.stock) {
+      } else if (Number(orderCustomer.quantity) > packStock(product)) {
         setValidator({
           severity: 'error',
           message: 'Quantity is more than to Stock',
