@@ -278,9 +278,15 @@ const EditExpenseTransaction = () => {
         const chartAccountName = (
             expenseTransaction.chart_of_account_name || expenseTransactionFixed.chart_of_account_name || ''
         ).trim();
+        const expenseItemId = Number(
+            expenseTransaction.expense_id || expenseTransactionFixed.expense_id
+        );
 
         if (!hasLegacyPayment && (!chartAccountId || !chartAccountName)) {
             validationErrors.accounting = 'The expense chart of account could not be identified. Refresh the page and try again.';
+        }
+        if (!hasLegacyPayment && !expenseItemId) {
+            validationErrors.accounting = 'The expense item could not be identified. Refresh the page and try again.';
         }
         if (shouldAddCentralPayment) {
             if (!Number(expenseTransaction.payment_term_id)) {
@@ -330,7 +336,7 @@ const EditExpenseTransaction = () => {
                     external_branch_id: Number(shop.id || expenseTransaction.shop_id),
                     branch_name: shop.shop_name || `Branch ${expenseTransaction.shop_id}`,
                     external_expense_id: Number(expenseTransaction.id),
-                    external_expense_item_id: Number(expenseTransaction.expense_id),
+                    external_expense_item_id: expenseItemId,
                     external_chart_account_id: chartAccountId,
                     chart_account_name: chartAccountName,
                     expense_name: expenseTransaction.expense_name,
