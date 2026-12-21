@@ -1,5 +1,10 @@
 import { v4 as uuidv4 } from "uuid";
-import accountingApi, { ACCOUNTING_MASTER_SOURCE, ACCOUNTING_SOURCE, fetchAllAccountingPages } from "./accountingApi";
+import accountingApi, {
+    ACCOUNTING_MASTER_SOURCE,
+    ACCOUNTING_SOURCE,
+    ensureAccountingSession,
+    fetchAllAccountingPages,
+} from "./accountingApi";
 
 const source = ACCOUNTING_SOURCE;
 const masterSource = ACCOUNTING_MASTER_SOURCE;
@@ -12,11 +17,21 @@ const CentralExpenseService = {
     },
 
     async paymentMethods() {
-        const methods = await fetchAllAccountingPages("/payment-methods");
+        const token = await ensureAccountingSession();
+        if (!token) {
+            throw new Error("Sign in to the branch system before loading Central Accounting payment methods.");
+        }
+
+        const methods = await fetchAllAccountingPages("/payment-methods", { active: 1 });
         return methods.filter((method) => method.is_active && method.type !== "other");
     },
 
-    accounts() {
+    async accounts() {
+        const token = await ensureAccountingSession();
+        if (!token) {
+            throw new Error("Sign in to the branch system before loading Central Accounting accounts.");
+        }
+
         return fetchAllAccountingPages("/financial-accounts", {
             application: "expense_payment",
             payments: 1,

@@ -65,8 +65,13 @@ export const verifyAccountingBranch = async () => {
 export const ensureAccountingSession = async () => {
     const currentToken = localStorage.getItem(ACCOUNTING_TOKEN_KEY);
     if (currentToken) {
-        await verifyAccountingBranch();
-        return currentToken;
+        try {
+            await verifyAccountingBranch();
+            return currentToken;
+        } catch (error) {
+            localStorage.removeItem(ACCOUNTING_TOKEN_KEY);
+            localStorage.removeItem(ACCOUNTING_BRANCH_CONTEXT_KEY);
+        }
     }
 
     const bakingStoreToken = localStorage.getItem(BAKINGSTORE_TOKEN_KEY);
