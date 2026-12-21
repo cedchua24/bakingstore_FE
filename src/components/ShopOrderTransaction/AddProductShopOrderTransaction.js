@@ -9,6 +9,7 @@ import PrintingTransactionService from "../PrintingTransaction/PrintingTransacti
 import InventoryService from "../Inventory/InventoryService";
 import { getAuthUserIdFromCookie } from "../User/authSession";
 import { formatDecimal } from "../../utils/numberFormat";
+import { availableStock } from "../../utils/inventoryStock";
 
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
@@ -629,11 +630,8 @@ const AddProductCustomerOrderTransaction = () => {
             setStock(0);
             return;
         }
-        if (orderShop.business_type === 'WHOLESALE') {
-            setStock(value.stock);
-        } else {
-            setStock(value.stock_pc);
-        }
+        const selectedStock = availableStock(value, value.business_type);
+        setStock(selectedStock);
         setOrderShop({
             ...orderShop,
             shop_transaction_id: id,
@@ -644,7 +642,7 @@ const AddProductCustomerOrderTransaction = () => {
             order_profit: value.profit,
             profit: value.profit,
             product_id: value.product_id,
-            stock: value.stock,
+            stock: selectedStock,
             sale_price: value.sale_price,
             business_type: value.business_type,
             shop_order_total_price: Number(value.new_price) * Number(orderShop.shop_order_quantity),
@@ -708,7 +706,7 @@ const AddProductCustomerOrderTransaction = () => {
                     mark_up_product_id: response.data.mark_up_product_id,
                     order_profit: response.data.shop_order_profit,
                     product_id: response.data.product_id,
-                    stock: response.data.business_type == 'WHOLESALE' ? response.data.stock : response.data.stock_pc,
+                    stock: availableStock(response.data, response.data.business_type),
                     sale_price: response.data.sale_price,
                     business_type: response.data.business_type,
                     shop_order_total_price: response.data.shop_order_total_price,
@@ -974,9 +972,7 @@ const AddProductCustomerOrderTransaction = () => {
         return matches;
     };
 
-    const availableProductStock = (product) => product.business_type === 'WHOLESALE'
-        ? Number(product.stock || 0)
-        : Number(product.stock_pc ?? product.stock ?? 0);
+    const availableProductStock = (product) => availableStock(product, product.business_type);
 
     const itemDescription = (row) => row.business_type === 'WHOLESALE'
         ? `${row.packaging} (${formatDecimal(Number(row.weight || 0) / Math.max(Number(row.quantity || 0), 1))}${row.variation}${row.quantity === 1 ? '' : ' x ' + row.quantity})`

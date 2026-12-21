@@ -1,4 +1,5 @@
 import { formatCurrency, formatDecimal } from "../../utils/numberFormat";
+import { isLowStock, packStock } from "../../utils/inventoryStock";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
@@ -243,10 +244,10 @@ const NoStockWarning = (props) => {
                                 <td>{product.brand_name}</td>
                                 <td>{product.category_name}</td>
                                 <td>{formatCurrency(product.price)}</td>
-                                <td>{product.stock < product.stock_warning ? <p style={{ fontWeight: 'bold', color: 'red', }}>{product.stock}</p>
-                                    : <p >{product.stock}</p>}
+                                <td>{isLowStock(product) ? <p style={{ fontWeight: 'bold', color: 'red', }}>{packStock(product)}</p>
+                                    : <p >{packStock(product)}</p>}
                                 </td>
-                                <td>{product.stock < product.stock_warning ? <p style={{ fontWeight: 'bold', color: 'red', }}>{product.stock_pc}</p>
+                                <td>{isLowStock(product) ? <p style={{ fontWeight: 'bold', color: 'red', }}>{product.stock_pc}</p>
                                     : <p >{product.stock_pc}</p>}
                                 </td>
                                 {/* <td>{product.weight}x{product.quantity}kg</td> */}
