@@ -27,7 +27,7 @@ const UserLogin = () => {
 
     useEffect(() => {
         if (sessionExpired) {
-            window.history.replaceState({}, "", "/login");
+            window.history.replaceState({}, "", window.location.pathname);
         }
     }, [sessionExpired]);
 
