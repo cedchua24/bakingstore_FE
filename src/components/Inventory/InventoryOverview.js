@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent,
-    DialogTitle, FormControl, InputLabel, MenuItem, Select, Tab, Tabs, TextField,
+    DialogTitle, FormControl, InputAdornment, InputLabel, MenuItem, Select, Tab, Tabs, TextField,
 } from "@mui/material";
 import { Link, useSearchParams } from "react-router-dom";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
+import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import AddTaskOutlinedIcon from "@mui/icons-material/AddTaskOutlined";
 import InventoryService from "./InventoryService";
 import "./InventoryOverview.css";
@@ -77,6 +78,13 @@ const movementBadgeTone = (row) => {
     if (type === "INVENTORY_SHORTAGE") return "is-count-short";
     return Number(row.quantity_change_pc) < 0 ? "is-out" : "is-in";
 };
+const movementTypeOptionTone = (type) => {
+    const code = String(type || "").toUpperCase();
+    if (["SALE", "TRANSFER_OUT", "SPOILAGE", "INVENTORY_SHORTAGE", "RETURN_TO_SUPPLIER"].includes(code)) return "is-out";
+    if (["MANUAL_ADJUSTMENT", "REPACK"].includes(code)) return "is-adjustment";
+    if (code === "INVENTORY_OVERAGE") return "is-count-over";
+    return code ? "is-in" : "is-all";
+};
 const movementSourceLink = (row) => {
     if (row.reference_type === "SHOP_ORDER" && row.source_shop_transaction_id) {
         return `/shopOrderTransaction/completedShopOrderTransaction/${row.source_shop_transaction_id}`;
@@ -101,12 +109,20 @@ const InventoryOverview = () => {
     const [balances, setBalances] = useState([]);
     const [movements, setMovements] = useState([]);
     const [counts, setCounts] = useState([]);
+    const [movementSearch, setMovementSearch] = useState("");
     const [movementType, setMovementType] = useState("");
     const [movementDates, setMovementDates] = useState(() => ({
         date_from: localDate(),
         date_to: localDate(),
     }));
+    const [appliedMovementFilters, setAppliedMovementFilters] = useState(() => ({
+        search: "",
+        type: "",
+        date_from: localDate(),
+        date_to: localDate(),
+    }));
     const [loading, setLoading] = useState(true);
+    const [movementLoading, setMovementLoading] = useState(true);
     const [error, setError] = useState("");
     const [countDialog, setCountDialog] = useState(false);
     const [activeCount, setActiveCount] = useState(null);
@@ -116,35 +132,70 @@ const InventoryOverview = () => {
     const userId = Number(localStorage.getItem("auth_user_id")) || null;
     const warehouseParams = {};
 
-    const load = useCallback(async () => {
+    const loadOverview = useCallback(async () => {
         setLoading(true);
         setError("");
         try {
-            const [summaryResponse, balanceResponse, movementResponse, countResponse] = await Promise.all([
+            const [summaryResponse, balanceResponse, countResponse] = await Promise.all([
                 InventoryService.getSummary(warehouseParams),
                 InventoryService.getBalances({ ...warehouseParams, per_page: 200 }),
-                InventoryService.getMovements({
-                    ...warehouseParams,
-                    product_id: selectedProductId || undefined,
-                    type: movementType || undefined,
-                    date_from: movementDates.date_from,
-                    date_to: movementDates.date_to,
-                    per_page: 200,
-                }),
                 InventoryService.getCounts({ ...warehouseParams, per_page: 100 }),
             ]);
             setSummary(summaryResponse.data || {});
             setBalances(balanceResponse.data?.data || []);
-            setMovements(movementResponse.data?.data || []);
             setCounts(countResponse.data?.data || []);
         } catch (requestError) {
             setError(requestError.response?.data?.message || "Unable to load inventory. Run the backend migrations and opening-balance backfill first.");
         } finally {
             setLoading(false);
         }
-    }, [movementType, movementDates, selectedProductId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    useEffect(() => { load(); }, [load]);
+    const loadMovements = useCallback(async () => {
+        setMovementLoading(true);
+        setError("");
+        try {
+            const response = await InventoryService.getMovements({
+                ...warehouseParams,
+                product_id: selectedProductId || undefined,
+                search: appliedMovementFilters.search || undefined,
+                type: appliedMovementFilters.type || undefined,
+                date_from: appliedMovementFilters.date_from,
+                date_to: appliedMovementFilters.date_to,
+                per_page: 200,
+            });
+            setMovements(response.data?.data || []);
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || "Unable to load inventory movements.");
+        } finally {
+            setMovementLoading(false);
+        }
+    }, [appliedMovementFilters, selectedProductId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => { loadOverview(); }, [loadOverview]);
+    useEffect(() => { loadMovements(); }, [loadMovements]);
+
+    useEffect(() => {
+        const timeoutId = window.setTimeout(() => {
+            const search = movementSearch.trim();
+
+            if (search && selectedProductId) {
+                setSelectedProductId(null);
+                setSelectedProductName("");
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete("product_id");
+                nextParams.delete("product_name");
+                nextParams.set("tab", "movements");
+                setSearchParams(nextParams);
+            }
+
+            setAppliedMovementFilters((current) => current.search === search
+                ? current
+                : { ...current, search });
+        }, 400);
+
+        return () => window.clearTimeout(timeoutId);
+    }, [movementSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const movementTypes = useMemo(() => Array.from(new Set(movements.map((row) => row.movement_type))).sort(), [movements]);
     const selectedProductPeriod = useMemo(() => {
@@ -174,6 +225,16 @@ const InventoryOverview = () => {
         setSearchParams(nextParams);
     };
 
+    const submitMovementFilters = (event) => {
+        event.preventDefault();
+        setAppliedMovementFilters((current) => ({
+            ...current,
+            type: movementType,
+            date_from: movementDates.date_from,
+            date_to: movementDates.date_to,
+        }));
+    };
+
     const openCount = async (id) => {
         setError("");
         try {
@@ -199,7 +260,7 @@ const InventoryOverview = () => {
             setActiveCount(session);
             setCountValues(Object.fromEntries((session.items || []).map((item) => [item.id, ""])));
             setCountDialog(true);
-            await load();
+            await Promise.all([loadOverview(), loadMovements()]);
         } catch (requestError) {
             setError(requestError.response?.data?.message || "Unable to start the inventory count.");
         } finally {
@@ -233,7 +294,7 @@ const InventoryOverview = () => {
             await InventoryService.completeCount(activeCount.id, { user_id: userId });
             setCountDialog(false);
             setActiveCount(null);
-            await load();
+            await Promise.all([loadOverview(), loadMovements()]);
         } catch (requestError) {
             const errors = requestError.response?.data?.errors;
             setError(errors ? Object.values(errors).flat().join(" ") : requestError.response?.data?.message || "Unable to complete the inventory count.");
@@ -252,7 +313,7 @@ const InventoryOverview = () => {
                     <p>Review immutable inventory movement history in one place.</p>
                 </div>
                 <div className="inventory-ledger-actions">
-                    <Button variant="outlined" startIcon={<RefreshOutlinedIcon />} onClick={load}>Refresh</Button>
+                    <Button variant="outlined" startIcon={<RefreshOutlinedIcon />} onClick={() => { loadOverview(); loadMovements(); }}>Refresh</Button>
                 </div>
             </section>
 
@@ -274,20 +335,41 @@ const InventoryOverview = () => {
 
                 {loading ? <div className="inventory-ledger-loading"><CircularProgress /><span>Loading inventory…</span></div> : null}
 
-                {!loading && tab === 1 && <>
-                    <div className="inventory-ledger-toolbar">
-                        <FormControl size="small" sx={{ minWidth: 220 }}><InputLabel>Movement type</InputLabel><Select value={movementType} label="Movement type" onChange={(event) => setMovementType(event.target.value)}><MenuItem value="">All types</MenuItem>{movementTypes.map((type) => <MenuItem value={type} key={type}>{type.replaceAll("_", " ")}</MenuItem>)}</Select></FormControl>
-                        <TextField size="small" type="date" label="From" value={movementDates.date_from} InputLabelProps={{ shrink: true }} onChange={(event) => setMovementDates((current) => ({ ...current, date_from: event.target.value }))} inputProps={{ max: movementDates.date_to || undefined }} />
-                        <TextField size="small" type="date" label="To" value={movementDates.date_to} InputLabelProps={{ shrink: true }} onChange={(event) => setMovementDates((current) => ({ ...current, date_to: event.target.value }))} inputProps={{ min: movementDates.date_from || undefined }} />
-                        <Button size="small" variant="outlined" onClick={() => setMovementDates({ date_from: localDate(), date_to: localDate() })}>Today</Button>
-                        <span>{movements.length} movements</span>
+                {tab === 1 && <>
+                    <div className="inventory-movement-filter-panel">
+                        <div className="inventory-movement-filter-copy">
+                            <strong>Filter movements</strong>
+                            <span>Choose a movement type and date range to review its history.</span>
+                        </div>
+                        <form className="inventory-ledger-filter-form" onSubmit={submitMovementFilters}>
+                            <FormControl size="small" className={`inventory-movement-type-filter ${movementTypeOptionTone(movementType)}`}>
+                                <InputLabel>Movement type</InputLabel>
+                                <Select
+                                    value={movementType}
+                                    label="Movement type"
+                                    onChange={(event) => setMovementType(event.target.value)}
+                                    MenuProps={{ classes: { paper: "inventory-movement-type-menu" } }}
+                                >
+                                    <MenuItem className="inventory-movement-type-option is-all" value="">All types</MenuItem>
+                                    {movementTypes.map((type) => <MenuItem className={`inventory-movement-type-option ${movementTypeOptionTone(type)}`} value={type} key={type}>{type.replaceAll("_", " ")}</MenuItem>)}
+                                </Select>
+                            </FormControl>
+                            <TextField size="small" type="date" label="From" value={movementDates.date_from} InputLabelProps={{ shrink: true }} onChange={(event) => setMovementDates((current) => ({ ...current, date_from: event.target.value }))} inputProps={{ max: movementDates.date_to || undefined }} />
+                            <TextField size="small" type="date" label="To" value={movementDates.date_to} InputLabelProps={{ shrink: true }} onChange={(event) => setMovementDates((current) => ({ ...current, date_to: event.target.value }))} inputProps={{ min: movementDates.date_from || undefined }} />
+                            <Button size="small" type="button" variant="outlined" onClick={() => setMovementDates({ date_from: localDate(), date_to: localDate() })}>Today</Button>
+                            <Button type="submit" variant="contained" className="inventory-apply-filter" startIcon={<SearchOutlinedIcon />}>Apply filter</Button>
+                        </form>
+                    </div>
+                    <div className="inventory-movement-search-row">
+                        {!selectedProductId && <TextField size="small" placeholder="Search products..." value={movementSearch} onChange={(event) => setMovementSearch(event.target.value)} inputProps={{ maxLength: 100 }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlinedIcon /></InputAdornment> }} className="inventory-movement-search" />}
+                        <span>{movementLoading ? <CircularProgress size={18} /> : `${movements.length} movements`}</span>
                     </div>
                     {selectedProductPeriod && <section className="movement-product-summary">
                         <div className="movement-product-summary__icon"><Inventory2OutlinedIcon /></div>
                         <div className="movement-product-summary__identity">
                             <span>Selected product</span>
                             <h3>{selectedProductPeriod.name}</h3>
-                            <p>{selectedProductPeriod.piecesPerPack} pcs / {selectedProductPeriod.packaging} · {dateOnly(movementDates.date_from)} to {dateOnly(movementDates.date_to)}</p>
+                            <p>{selectedProductPeriod.piecesPerPack} pcs / {selectedProductPeriod.packaging} · {dateOnly(appliedMovementFilters.date_from)} to {dateOnly(appliedMovementFilters.date_to)}</p>
                         </div>
                         <div className="movement-product-summary__stock">
                             <span>Final stock</span>

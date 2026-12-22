@@ -4,6 +4,7 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import ShopOrderTransactionService from "./ShopOrderTransactionService";
 import ShopOrderService from "../OtherService/ShopOrderService";
+import InventoryService from "../Inventory/InventoryService";
 import TextField from '@mui/material/TextField';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -26,7 +27,30 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import PaymentIcon from '@mui/icons-material/Payment';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { formatPaymentLabel } from "./shopOrderPaymentHelpers";
+
+const quantityFormat = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const movementDetail = (movement) => {
+    const reason = String(movement.reason || '').toLowerCase();
+    if (reason.includes('cancel') || reason.includes('removed from order')) return 'Product cancelled';
+    if (reason.includes('order line edited') || reason.includes('order quantity edited')) return 'Order edited';
+    return movement.reason || 'Original sale';
+};
+const movementChange = (movement) => {
+    const change = Number(movement.quantity_change_pc || 0);
+    const absolutePieces = Math.abs(change);
+    const sign = change < 0 ? '−' : change > 0 ? '+' : '';
+    const perPack = Math.max(Number(movement.pieces_per_pack || 1), 1);
+    if (perPack > 1 && absolutePieces % perPack === 0) {
+        const packs = absolutePieces / perPack;
+        const unit = movement.packaging || 'Box';
+        const unitLabel = packs === 1 ? unit : (/box$/i.test(unit) ? `${unit}es` : `${unit}s`);
+        return `${sign}${quantityFormat(packs)} ${unitLabel} (${sign}${quantityFormat(absolutePieces)} pc)`;
+    }
+    return `${sign}${quantityFormat(absolutePieces)} pc`;
+};
 
 const CompletedShopOrderTransaction = () => {
 
@@ -37,6 +61,7 @@ const CompletedShopOrderTransaction = () => {
         fetchShopOrderTransaction(id);
         fetchShopOrderDTO(id);
         fetchPaymentTypeByShopTransactionIdV2(id);
+        fetchOrderMovementHistory(id);
     }, []);
 
     const [orderShop, setOrderShop] = useState({
@@ -102,8 +127,11 @@ const CompletedShopOrderTransaction = () => {
 
     const [orderShopDTO, setOrderShopDTO] = useState({
         shopOrderTransaction: {},
-        shopOrderList: []
+        shopOrderList: [],
+        cancelledShopOrderList: []
     });
+    const [orderMovements, setOrderMovements] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(true);
 
 
     const [message, setMessage] = useState(false);
@@ -152,7 +180,11 @@ const CompletedShopOrderTransaction = () => {
     const fetchShopOrderDTO = async (id) => {
         await ShopOrderService.fetchShopOrderDTO(id)
             .then(response => {
-                setOrderShopDTO(response.data);
+                setOrderShopDTO({
+                    ...response.data,
+                    shopOrderList: response.data.shopOrderList || [],
+                    cancelledShopOrderList: response.data.cancelledShopOrderList || [],
+                });
                 const totalPrice = response.data.shopOrderTransaction.shop_order_transaction_total_price;
                 const subtotal = totalPrice / (1 + TAX_RATE);
 
@@ -164,6 +196,23 @@ const CompletedShopOrderTransaction = () => {
                 console.log("error", e)
             });
     }
+
+    const fetchOrderMovementHistory = async (orderId) => {
+        setHistoryLoading(true);
+        try {
+            const transactionId = Number(String(orderId).split('+')[0]);
+            const response = await InventoryService.getMovements({
+                source_shop_transaction_id: transactionId,
+                all_dates: 1,
+                per_page: 200,
+            });
+            setOrderMovements(response.data?.data || []);
+        } catch (error) {
+            setOrderMovements([]);
+        } finally {
+            setHistoryLoading(false);
+        }
+    };
 
 
     const updateShopOrderTransactionStatus = async (event) => {
@@ -348,6 +397,100 @@ const CompletedShopOrderTransaction = () => {
                                                 </TableCell>
                                             </TableRow>
                                         }
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </Paper>
+
+                        <Paper elevation={0} sx={{ borderRadius: 1, border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+                            <Box sx={{ px: { xs: 2, md: 3 }, py: 2, borderBottom: '1px solid #e5e7eb' }}>
+                                <Stack direction="row" spacing={1.25} alignItems="center">
+                                    <HistoryRoundedIcon sx={{ color: '#b45309' }} />
+                                    <Box>
+                                        <Typography variant="h6" sx={{ fontWeight: 800 }}>Order History</Typography>
+                                        <Typography variant="body2" color="text.secondary">Stock movements retained for edits and product cancellations.</Typography>
+                                    </Box>
+                                </Stack>
+                            </Box>
+                            <TableContainer>
+                                <Table sx={{ minWidth: 920 }} size="small" aria-label="order edit history">
+                                    <TableHead>
+                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                            <TableCell sx={{ fontWeight: 800 }}>Date</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Product</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Type</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Details</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Change</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Piece Balance</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>User</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {orderMovements.map((movement) => (
+                                            <TableRow key={movement.id} hover>
+                                                <TableCell>{movement.occurred_at ? new Date(movement.occurred_at).toLocaleString() : '—'}</TableCell>
+                                                <TableCell sx={{ fontWeight: 600 }}>{movement.product_name}</TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        size="small"
+                                                        label={String(movement.movement_type || '').replaceAll('_', ' ')}
+                                                        color={Number(movement.quantity_change_pc) < 0 ? 'error' : 'success'}
+                                                        variant="outlined"
+                                                    />
+                                                </TableCell>
+                                                <TableCell>{movementDetail(movement)}</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, color: Number(movement.quantity_change_pc) < 0 ? 'error.main' : 'success.main' }}>{movementChange(movement)}</TableCell>
+                                                <TableCell>{quantityFormat(movement.quantity_before_pc)} → <b>{quantityFormat(movement.quantity_after_pc)} pc</b></TableCell>
+                                                <TableCell>{movement.user_name || 'System'}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {!historyLoading && orderMovements.length === 0 && (
+                                            <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>No edit history recorded for this order.</TableCell></TableRow>
+                                        )}
+                                        {historyLoading && (
+                                            <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading order history…</TableCell></TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </Paper>
+
+                        <Paper elevation={0} sx={{ borderRadius: 1, border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+                            <Box sx={{ px: { xs: 2, md: 3 }, py: 2, borderBottom: '1px solid #e5e7eb' }}>
+                                <Stack direction="row" spacing={1.25} alignItems="center">
+                                    <DeleteOutlineIcon color="error" />
+                                    <Box>
+                                        <Typography variant="h6" sx={{ fontWeight: 800 }}>Cancelled Product History</Typography>
+                                        <Typography variant="body2" color="text.secondary">Deleted products remain available as permanent audit records.</Typography>
+                                    </Box>
+                                </Stack>
+                            </Box>
+                            <TableContainer>
+                                <Table sx={{ minWidth: 820 }} size="small" aria-label="cancelled product history">
+                                    <TableHead>
+                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                            <TableCell sx={{ fontWeight: 800 }}>Product</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 800 }}>Qty.</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Cancelled</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Cancelled By</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>Reason</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 800 }}>Original Total</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {orderShopDTO.cancelledShopOrderList.map((row) => (
+                                            <TableRow key={row.id} hover>
+                                                <TableCell><Typography sx={{ fontWeight: 600 }}>{row.product_name}</Typography><Typography variant="caption" color="text.secondary">{row.unit}</Typography></TableCell>
+                                                <TableCell align="right">{row.shop_order_quantity}</TableCell>
+                                                <TableCell>{row.cancelled_at ? new Date(row.cancelled_at).toLocaleString() : '—'}</TableCell>
+                                                <TableCell>{row.cancelled_by_name || 'Unknown'}</TableCell>
+                                                <TableCell>{row.cancellation_reason || 'Product cancelled from order'}</TableCell>
+                                                <TableCell align="right" sx={{ fontWeight: 700 }}>{ccyFormat(row.shop_order_total_price)}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {orderShopDTO.cancelledShopOrderList.length === 0 && (
+                                            <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>No cancelled products for this order.</TableCell></TableRow>
+                                        )}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
