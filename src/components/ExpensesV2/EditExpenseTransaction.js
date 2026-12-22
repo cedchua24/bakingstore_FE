@@ -452,13 +452,27 @@ const EditExpenseTransaction = () => {
     const availablePaymentAccounts = paymentTypePoList.filter((account) =>
         (accountKindsByMethod[selectedPaymentMethod?.type] || []).includes(account.kind)
     );
-    const paymentAccountLabel = (account) => [
+    const paymentAccountAvailableBalance = (account) => {
+        const rawBalance = account?.kind === 'credit_card'
+            ? (account?.available_credit ?? account?.available_balance)
+            : (account?.available_balance ?? account?.current_balance);
+        const balance = Number(rawBalance ?? 0);
+        return Number.isFinite(balance) ? Math.max(0, balance) : 0;
+    };
+    const paymentAccountLabel = (account) => {
+        const accountLabel = [
         account.institution?.name,
         account.name,
         account.masked_account_number || account.account_number,
-    ].filter(Boolean).filter((value, index, values) =>
-        values.findIndex((candidate) => String(candidate).trim().toLowerCase() === String(value).trim().toLowerCase()) === index
-    ).join(' · ');
+        ].filter(Boolean).filter((value, index, values) =>
+            values.findIndex((candidate) => String(candidate).trim().toLowerCase() === String(value).trim().toLowerCase()) === index
+        ).join(' · ') || 'Financial account';
+        const availableBalance = paymentAccountAvailableBalance(account);
+        const balanceLabel = account.kind === 'credit_card'
+            ? (availableBalance > 0 ? `Available credit ${numberFormat(availableBalance)}` : 'No available credit')
+            : (availableBalance > 0 ? `Available balance ${numberFormat(availableBalance)}` : 'No available balance');
+        return `${accountLabel} · ${balanceLabel}`;
+    };
 
     return (
         <div>
@@ -635,8 +649,17 @@ const EditExpenseTransaction = () => {
                                             ) || null}
                                             onChange={handlePaymentTypeChange}
                                             getOptionLabel={paymentAccountLabel}
+                                            getOptionDisabled={(account) => selectedPaymentMethod?.type !== 'cheque' && paymentAccountAvailableBalance(account) <= 0}
                                             renderInput={(params) => (
-                                                <TextField {...params} required label="Financial account" variant="standard" />
+                                                <TextField
+                                                    {...params}
+                                                    required
+                                                    label="Financial account"
+                                                    variant="standard"
+                                                    helperText={selectedPaymentMethod?.type === 'cheque'
+                                                        ? 'Available balance is not required when issuing a cheque.'
+                                                        : 'Accounts with no available balance are disabled.'}
+                                                />
                                             )}
                                         />
                                     </FormControl>
