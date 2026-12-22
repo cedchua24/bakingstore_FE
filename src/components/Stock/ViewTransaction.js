@@ -1,8 +1,9 @@
+import { formatCurrency } from "../../utils/numberFormat";
 import React, { useState, useEffect } from "react";
 import { Button } from 'react-bootstrap';
 import { Link } from "react-router-dom";
 import { useParams } from 'react-router-dom';
-import OrderSupplierServiceService from '../OrderSupplierTransaction/OrderSupplierService.service';
+import OrderSupplierServiceService from '../OrderSupplierTransaction/OrderSupplierServiceService';
 import ProductServiceService from "../Product/ProductService.service";
 
 import IconButton from '@mui/material/IconButton';
@@ -97,6 +98,7 @@ const ViewTransaction = () => {
 
     return (
         <div>
+            <legend align="center" style={{ fontWeight: 'bold' }} > Transaction List   </legend>
             <table class="table table-bordered">
                 <thead class="table-dark">
                     <tr class="table-secondary">
@@ -113,9 +115,9 @@ const ViewTransaction = () => {
                         productList.map((product, index) => (
                             <tr key={product.id} >
                                 <td>{product.id}</td>
-                                <td>₱ {product.price}.00</td>
+                                <td>{formatCurrency(product.price)}</td>
                                 <td>{product.quantity}</td>
-                                <td>₱ {product.total_price}.00</td>
+                                <td>{formatCurrency(product.total_price)}</td>
                                 <td>{product.created_at}</td>
                                 <td>
                                     <Link variant="primary" to={"/completedOrder/" + product.order_supplier_transaction_id}   >

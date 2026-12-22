@@ -1,0 +1,880 @@
+.profit-report__days {
+    padding: 7px 11px;
+    color: var(--report-muted);
+    border-radius: 999px;
+    background: #eceef5;
+    font-size: 0.78rem;
+    font-weight: 750;
+}
+
+.profit-report__section-description {
+    margin: 4px 0 0;
+    color: var(--report-muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.profit-report__basis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: hidden;
+    margin-bottom: 14px;
+    border: 1px solid #dcdafe;
+    border-radius: 13px;
+    background: #f8f7ff;
+}
+
+.profit-report__basis > div {
+    padding: 13px 16px;
+    border-right: 1px solid #dcdafe;
+}
+
+.profit-report__basis > div:last-child {
+    border-right: 0;
+}
+
+.profit-report__basis span,
+.profit-report__basis strong {
+    display: block;
+}
+
+.profit-report__basis span {
+    margin-bottom: 3px;
+    color: #6d67a8;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.profit-report__basis strong {
+    color: #312e81;
+    font-size: 0.8rem;
+}
+
+.profit-report__metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.profit-metric--profit {
+    border-color: #bce9e2;
+    background: linear-gradient(145deg, #ffffff, #effbf9);
+    box-shadow: inset 0 3px 0 #14a895, 0 8px 26px rgba(28, 35, 62, 0.05);
+}
+
+.profit-report__transaction-count {
+    margin-bottom: 10px;
+}
+
+.profit-report__sales-details {
+    display: grid;
+    gap: 9px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.sales-metric .profit-report__sales-details small,
+.sales-metric .profit-report__sales-details span,
+.sales-metric .profit-report__sales-details b {
+    display: block;
+}
+
+.sales-metric .profit-report__sales-details span {
+    margin: 0 0 2px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.62rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.profit-report__sales-details b {
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.profit-metric--expense {
+    border-color: #ffd4d8;
+    background: linear-gradient(145deg, #ffffff, #fff4f5);
+    box-shadow: inset 0 3px 0 #e05260, 0 8px 26px rgba(28, 35, 62, 0.05);
+}
+
+.profit-metric--expense strong {
+    color: #c83d4b;
+}
+
+.profit-metric--net {
+    color: #ffffff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #151a2d, #2e3552);
+}
+
+.profit-metric--net span,
+.profit-metric--net small {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.profit-report__deductions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.profit-report__subsection-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.profit-report__subsection-heading h3,
+.profit-report__content-heading h2 {
+    margin: 0;
+    color: var(--report-ink);
+    font-size: 1rem;
+}
+
+.profit-report__subsection-heading p,
+.profit-report__content-heading p:not(.sales-report__eyebrow) {
+    margin: 3px 0 0;
+    color: var(--report-muted);
+    font-size: 0.78rem;
+}
+
+.profit-report__content-heading {
+    margin-bottom: 16px;
+}
+
+.profit-report__chart-note {
+    margin: -3px 0 14px;
+    padding: 9px 11px;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    border-radius: 9px;
+    background: #fffbeb;
+    font-size: 0.76rem;
+}
+
+.profit-report__deductions article {
+    padding: 18px 20px;
+    border: 1px solid #ffd4d8;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #ffffff, #fff4f5);
+    box-shadow: inset 0 3px 0 #e05260, 0 8px 26px rgba(28, 35, 62, 0.05);
+}
+
+.profit-report__deductions span,
+.profit-report__deductions strong,
+.profit-report__deductions small {
+    display: block;
+}
+
+.profit-report__deductions span {
+    margin-bottom: 6px;
+    color: var(--report-muted);
+    font-size: 0.74rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.profit-report__deductions strong {
+    margin-bottom: 4px;
+    color: #c83d4b;
+    font-size: 1.2rem;
+}
+
+.profit-report__deductions small {
+    color: var(--report-muted);
+    font-size: 0.78rem;
+}
+
+.profit-report__supporting-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    margin-top: 14px;
+    border: 1px solid var(--report-border);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.profit-report__supporting-metrics article {
+    padding: 17px 20px;
+    border-right: 1px solid var(--report-border);
+}
+
+.profit-report__supporting-metrics article:last-child {
+    border-right: 0;
+}
+
+.profit-report__supporting-metrics span,
+.profit-report__supporting-metrics strong {
+    display: block;
+}
+
+.profit-report__supporting-metrics span {
+    margin-bottom: 6px;
+    color: var(--report-muted);
+    font-size: 0.74rem;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.profit-report__supporting-metrics strong {
+    color: var(--report-ink);
+    font-size: 1.05rem;
+}
+
+.profit-report__fully-paid {
+    margin-top: 18px;
+    padding: 22px 24px;
+    color: #ffffff;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #312e81 0%, #4f46e5 58%, #0f766e 140%);
+    box-shadow: 0 14px 32px rgba(49, 46, 129, 0.2);
+}
+
+.profit-report__fully-paid-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.profit-report__fully-paid-heading h3 {
+    margin: 2px 0 6px;
+    font-size: 1.25rem;
+}
+
+.profit-report__fully-paid-heading p {
+    max-width: 680px;
+    margin-bottom: 0;
+    color: rgba(255, 255, 255, 0.76);
+    font-size: 0.84rem;
+}
+
+.profit-report__fully-paid-heading .sales-report__eyebrow {
+    color: #c7d2fe;
+}
+
+.profit-report__fully-paid-heading > span {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.76rem;
+    font-weight: 750;
+}
+
+.profit-report__fully-paid-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.profit-report__fully-paid-grid article {
+    padding: 16px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.profit-report__awaiting-link {
+    display: block;
+    padding: 16px 18px;
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.16);
+    text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.profit-report__awaiting-link:hover,
+.profit-report__awaiting-link:focus-visible {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.24);
+    transform: translateY(-2px);
+}
+
+.profit-report__awaiting-link.is-disabled {
+    cursor: default;
+    opacity: 0.72;
+}
+
+.profit-report__awaiting-link > span,
+.profit-report__awaiting-link > strong,
+.profit-report__awaiting-link > small,
+.profit-report__awaiting-link > b {
+    display: block;
+}
+
+.profit-report__awaiting-link > span {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.profit-report__awaiting-link > strong {
+    margin: 7px 0 5px;
+    font-size: 1.3rem;
+}
+
+.profit-report__awaiting-link > small {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.profit-report__awaiting-link > b {
+    margin-top: 11px;
+    color: #d1fae5;
+    font-size: 0.75rem;
+}
+
+.profit-report__fully-paid-grid span,
+.profit-report__fully-paid-grid strong,
+.profit-report__fully-paid-grid b,
+.profit-report__fully-paid-grid small {
+    display: block;
+}
+
+.profit-report__fully-paid-grid span {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.profit-report__fully-paid-grid strong {
+    margin: 7px 0 5px;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+}
+
+.profit-report__fully-paid-grid small {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.profit-report__fully-paid-margin {
+    margin-bottom: 4px;
+    color: #d1fae5;
+    font-size: 0.76rem;
+    font-weight: 750;
+}
+
+.profit-report__payments {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.profit-report__payments article {
+    padding: 18px 20px;
+    border: 1px solid var(--report-border);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.profit-report__payment-heading {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 9px;
+    color: var(--report-muted);
+    font-size: 0.78rem;
+    font-weight: 750;
+}
+
+.profit-report__payment-heading b {
+    color: var(--report-ink);
+}
+
+.profit-report__payments article > strong {
+    display: block;
+    margin-top: 11px;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+}
+
+.profit-report__payment-track {
+    overflow: hidden;
+    height: 6px;
+    margin-top: 12px;
+    border-radius: 999px;
+    background: #f1f2f6;
+}
+
+.profit-report__payment-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #f59e0b;
+    transition: width 300ms ease;
+}
+
+.profit-report__payment-track--online span {
+    background: #4f46e5;
+}
+
+.profit-report__analysis {
+    margin-top: 20px;
+    padding: 22px 24px;
+    border: 1px solid #ddd9ff;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #f7f6ff 100%);
+}
+
+.profit-report__analysis-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.profit-report__analysis-heading h3 {
+    margin: 3px 0 0;
+    color: var(--report-ink);
+    font-size: 1.25rem;
+}
+
+.profit-report__analysis-heading > span {
+    padding: 7px 11px;
+    color: #4338ca;
+    border-radius: 999px;
+    background: #e9e7ff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.profit-report__analysis > p {
+    max-width: 780px;
+    margin: 12px 0 18px;
+    color: var(--report-muted);
+    font-size: 0.88rem;
+    line-height: 1.6;
+}
+
+.profit-report__owner-snapshot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--report-border);
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.profit-report__owner-snapshot article {
+    padding: 15px 17px;
+    border-right: 1px solid var(--report-border);
+}
+
+.profit-report__owner-snapshot article:last-child {
+    border-right: 0;
+}
+
+.profit-report__owner-snapshot span,
+.profit-report__owner-snapshot strong,
+.profit-report__owner-snapshot small {
+    display: block;
+}
+
+.profit-report__owner-snapshot span {
+    color: var(--report-muted);
+    font-size: 0.69rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.profit-report__owner-snapshot strong {
+    margin-top: 5px;
+    color: var(--report-ink);
+    font-size: 1rem;
+}
+
+.profit-report__owner-snapshot small {
+    margin-top: 3px;
+    color: var(--report-muted);
+    font-size: 0.69rem;
+}
+
+.profit-report__analysis-details {
+    margin-top: 15px;
+}
+
+.profit-report__analysis-details summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+    cursor: pointer;
+    list-style: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.profit-report__analysis-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.profit-report__analysis-details summary:hover {
+    border-color: #818cf8;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+    transform: translateY(-1px);
+}
+
+.profit-report__analysis-details summary:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, 0.28);
+    outline-offset: 2px;
+}
+
+.profit-report__analysis-details summary::after {
+    content: "Open details  →";
+    padding: 7px 10px;
+    color: #ffffff;
+    border-radius: 8px;
+    background: #4f46e5;
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.profit-report__analysis-details[open] summary::after {
+    content: "Hide details  ↑";
+}
+
+.profit-report__analysis-details-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    color: #ffffff;
+    border-radius: 9px;
+    background: #4f46e5;
+    font-size: 1.05rem;
+    font-weight: 800;
+    place-items: center;
+}
+
+.profit-report__analysis-details-copy strong,
+.profit-report__analysis-details-copy small {
+    display: block;
+}
+
+.profit-report__analysis-details-copy strong {
+    font-size: 0.9rem;
+}
+
+.profit-report__analysis-details-copy small {
+    margin-top: 3px;
+    color: #656d84;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.profit-report__analysis-table-wrap {
+    overflow-x: auto;
+    margin-top: 14px;
+    border: 1px solid var(--report-border);
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.profit-report__levels-intro {
+    margin: 13px 0 0;
+    color: var(--report-muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.profit-report__analysis-details table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+}
+
+.profit-report__analysis-details th,
+.profit-report__analysis-details td {
+    padding: 14px 15px;
+    border-bottom: 1px solid var(--report-border);
+    font-size: 0.83rem;
+    text-align: left;
+}
+
+.profit-report__analysis-details th {
+    color: var(--report-muted);
+    background: #f8f8fc;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+}
+
+.profit-report__analysis-details tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.profit-report__analysis-details tbody tr.is-current {
+    background: #f1f0ff;
+}
+
+.profit-report__target-profit strong,
+.profit-report__target-profit small {
+    display: block;
+}
+
+.profit-report__level {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--report-ink);
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.profit-report__level i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ef476f;
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.14);
+}
+
+.profit-report__level--current i {
+    background: #ff7a59;
+}
+
+.profit-report__level--stable i {
+    background: #f6c453;
+}
+
+.profit-report__level--healthy i {
+    background: #4dd49a;
+}
+
+.profit-report__level--growth i {
+    background: #4488db;
+}
+
+.profit-report__level--excellent i {
+    background: #8356d8;
+}
+
+.profit-report__target-profit strong {
+    color: var(--report-ink);
+}
+
+.profit-report__target-profit small {
+    margin-top: 3px;
+    color: var(--report-muted);
+    font-size: 0.73rem;
+}
+
+.profit-report__analysis-details > small {
+    display: block;
+    margin-top: 10px;
+    color: var(--report-muted);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.profit-report__table {
+    min-width: 1040px;
+}
+
+.profit-report__count {
+    display: inline-flex;
+    min-width: 34px;
+    justify-content: center;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.profit-report__count--paid {
+    color: #047857;
+    background: #d1fae5;
+}
+
+.profit-report__count--pending {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.profit-report__count--clear {
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+.profit-report__table tfoot th,
+.profit-report__table tfoot td {
+    padding: 17px 16px;
+    color: #312e81;
+    border-top: 2px solid #6366f1;
+    background: #eef2ff;
+    font-size: 0.92rem;
+    font-weight: 800;
+}
+
+.profit-report__table tfoot th {
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.profit-report__table tfoot strong {
+    color: #312e81;
+    font-size: 1rem;
+}
+
+.profit-report__forecast-inputs {
+    width: min(100%, 340px);
+}
+
+.profit-report__forecast-inputs .sales-report__target-input {
+    width: 100%;
+}
+
+.profit-report__expense-types {
+    grid-column: 1 / -1;
+    padding-top: 18px;
+    border-top: 1px solid var(--report-border);
+}
+
+.profit-report__expense-types-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.profit-report__expense-types-heading strong {
+    font-size: 0.9rem;
+}
+
+.profit-report__expense-types-heading small {
+    display: block;
+    margin-top: 3px;
+    color: var(--report-muted);
+    font-size: 0.73rem;
+    font-weight: 500;
+}
+
+.profit-report__expense-types-heading span {
+    color: var(--report-muted);
+    font-size: 0.78rem;
+}
+
+.profit-report__expense-type-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+}
+
+.profit-report__expense-type-options .form-check {
+    min-width: 180px;
+    margin: 0;
+}
+
+.profit-report__expense-type-options .form-check-label {
+    color: #4d5569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+@media (max-width: 1180px) {
+    .profit-report__metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .profit-report__metrics,
+    .profit-report__deductions,
+    .profit-report__supporting-metrics,
+    .profit-report__payments,
+    .profit-report__owner-snapshot,
+    .profit-report__fully-paid-grid,
+    .profit-report__basis {
+        grid-template-columns: 1fr;
+    }
+
+    .profit-report__basis > div {
+        border-right: 0;
+        border-bottom: 1px solid #dcdafe;
+    }
+
+    .profit-report__basis > div:last-child {
+        border-bottom: 0;
+    }
+
+    .profit-report__fully-paid {
+        padding: 19px 17px;
+    }
+
+    .profit-report__fully-paid-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+
+    .profit-report__supporting-metrics article {
+        border-right: 0;
+        border-bottom: 1px solid var(--report-border);
+    }
+
+    .profit-report__supporting-metrics article:last-child {
+        border-bottom: 0;
+    }
+
+    .profit-report__owner-snapshot article {
+        border-right: 0;
+        border-bottom: 1px solid var(--report-border);
+    }
+
+    .profit-report__owner-snapshot article:last-child {
+        border-bottom: 0;
+    }
+
+    .profit-report__analysis {
+        padding: 19px 17px;
+    }
+
+    .profit-report__analysis-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .profit-report__analysis-details summary {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .profit-report__analysis-details summary::after {
+        grid-column: 1 / -1;
+        text-align: center;
+    }
+}

@@ -1,5 +1,6 @@
+import { formatCurrency } from "../../utils/numberFormat";
 import React, { useState } from "react";
-
+import { useParams, useNavigate } from 'react-router-dom';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -21,11 +22,20 @@ import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import Input from '@mui/material/Input';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography'
+import Typography from '@mui/material/Typography';
+
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogTitle from '@mui/material/DialogTitle';
+
+import CircularProgress from '@mui/material/CircularProgress';
+
+import OrderCustomerService from "./OrderCustomerService.service";
 
 const OrderCustomerTransactionTable = (props) => {
 
     const orderCustomerList = props.orderCustomerList;
+    const orderCustomerDTO = props.orderCustomerDTO;
 
     const [orderCustomerModal, setOrderCustomerModal] = useState({
         id: 0,
@@ -37,6 +47,14 @@ const OrderCustomerTransactionTable = (props) => {
         total_price: 0,
         discount: 0
     });
+
+    const navigate = useNavigate();
+    const [deleteOpenModal, setDeleteOpenModal] = React.useState(false);
+
+    const handleDeleteCloseModal = () => {
+        setDeleteOpenModal(false);
+    };
+
 
 
     const TAX_RATE = 0.12;
@@ -66,7 +84,9 @@ const OrderCustomerTransactionTable = (props) => {
         '& .MuiTextField-root': { m: 1, width: '25ch' },
     };
 
+
     const [open, setOpen] = React.useState(false);
+    const [submitLoading, setSubmitLoading] = useState(false);
 
     const handleOpen = (order, e) => {
         setOpen(true);
@@ -76,14 +96,31 @@ const OrderCustomerTransactionTable = (props) => {
 
     const handleClose = () => setOpen(false);
 
+    const [open2, setOpen2] = React.useState(false);
+
+
+    const handleClose2 = () => {
+        setOpen2(false);
+    };
+
+    const [open3, setOpen3] = React.useState(false);
+
+
     const deleteOrderCustomer = (id, e) => {
+        console.log(id, 'id')
         props.deleteOrderCustomer(id);
-
     }
 
-    const updateOrderSupplier = () => {
+    const updateOrderCustomerList = () => {
+        setOpen3(true);
+    }
+
+    const confirmUpdateTransaction = () => {
         props.updateOrderCustomerList(orderCustomerModal);
+        setOpen3(false);
+        setOpen(false);
     }
+
 
     const onChangeInputQuantityModal = (e) => {
         e.persist();
@@ -102,6 +139,35 @@ const OrderCustomerTransactionTable = (props) => {
             total_price: e.target.value * orderCustomerModal.quantity
         });
     }
+
+
+    const saveCustomerTransaction = (e) => {
+        e.preventDefault();
+        setOpen2(true);
+    }
+
+    const confirmTransaction = () => {
+        console.log('order', orderCustomerList)
+        setSubmitLoading(true);
+        OrderCustomerService.sanctum().then(response => {
+            OrderCustomerService.saveCustomerTransaction((orderCustomerDTO))
+                .then(response => {
+                    setSubmitLoading(false);
+                    setOpen2(false);
+                    navigate('/completedCustomerOrder/' + response.data.data.id);
+                    console.log('Result: ', response);
+                })
+                .catch(e => {
+                    console.log(e);
+                });
+        });
+
+    }
+
+    const openDelete = () => {
+        setDeleteOpenModal(true);
+    }
+
 
     return (
         <div>
@@ -129,8 +195,8 @@ const OrderCustomerTransactionTable = (props) => {
                             <TableRow key={row.id}>
                                 <TableCell>{row.product_name}</TableCell>
                                 <TableCell align="right">{row.quantity}</TableCell>
-                                <TableCell align="right">{row.price}</TableCell>
-                                <TableCell align="right">{row.total_price}</TableCell>
+                                <TableCell align="right">{formatCurrency(row.price)}</TableCell>
+                                <TableCell align="right">{formatCurrency(row.total_price)}</TableCell>
                                 <TableCell align="right">
                                     <Tooltip title="Update">
                                         <IconButton>
@@ -141,10 +207,32 @@ const OrderCustomerTransactionTable = (props) => {
                                 <TableCell align="right">
                                     <Tooltip title="Delete">
                                         <IconButton>
-                                            <DeleteIcon color="error" onClick={(e) => deleteOrderCustomer(row.id, e)} />
+                                            <DeleteIcon color="error" onClick={(e) => openDelete()} />
                                         </IconButton>
                                     </Tooltip>
                                 </TableCell>
+                                <Dialog
+                                    open={deleteOpenModal}
+                                    onClose={handleDeleteCloseModal}
+                                    aria-labelledby="alert-dialog-title"
+                                    aria-describedby="alert-dialog-description"
+                                >
+
+                                    <DialogTitle id="alert-dialog-title">
+                                        {"Are you sure you want to Delete?"}
+                                    </DialogTitle>
+                                    {submitLoading &&
+                                        <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                            <CircularProgress />
+                                        </div>
+                                    }
+                                    <DialogActions>
+                                        <Button onClick={handleDeleteCloseModal}>Cancel</Button>
+                                        <Button onClick={(e) => deleteOrderCustomer(row.id, e)} autoFocus>
+                                            Agree
+                                        </Button>
+                                    </DialogActions>
+                                </Dialog>
                             </TableRow>
                         ))}
 
@@ -152,20 +240,39 @@ const OrderCustomerTransactionTable = (props) => {
                     </TableBody>
                     <TableRow>
                         <TableCell rowSpan={3} />
-                        <TableCell colSpan={2}>Subtotal</TableCell>
+                        <TableCell colSpan={2}>Total</TableCell>
                         <TableCell align="right">{ccyFormat(invoiceSubtotal)}</TableCell>
                     </TableRow>
                     <TableRow>
                         <TableCell>Tax</TableCell>
-                        <TableCell align="right">{`${(TAX_RATE * 100).toFixed(0)} %`}</TableCell>
+                        <TableCell align="right">{`${(TAX_RATE * 100).toFixed(2)} %`}</TableCell>
                         <TableCell align="right">{ccyFormat(invoiceTaxes)}</TableCell>
                     </TableRow>
                     <TableRow>
-                        <TableCell colSpan={2}>Total</TableCell>
+                        <TableCell colSpan={2}>Grand Total</TableCell>
                         <TableCell align="right">{ccyFormat(invoiceTotal)}</TableCell>
                     </TableRow>
                 </Table>
             </TableContainer>
+            <br></br>
+            <form onSubmit={saveCustomerTransaction} >
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: { xs: 'column', md: 'row' },
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Button
+                        variant="contained"
+                        type="submit"
+                        disabled={orderCustomerList.length === 0 ? true : false}
+                        size="large" >
+                        Next
+                    </Button>
+                </Box>
+            </form>
 
             <Modal
                 keepMounted
@@ -220,7 +327,7 @@ const OrderCustomerTransactionTable = (props) => {
                         label="Total Price"
                         variant="filled"
                         name='total_price'
-                        startAdornment={<InputAdornment position="start">₱</InputAdornment>}
+                        // startAdornment={<InputAdornment position="start">₱</InputAdornment>}
                         value={'₱ ' + orderCustomerModal.total_price}
                     />
                     <Box
@@ -234,14 +341,56 @@ const OrderCustomerTransactionTable = (props) => {
                         <Button
                             variant="contained"
                             type="submit"
-                            onClick={updateOrderSupplier}
+                            onClick={updateOrderCustomerList}
                             size="large" >
                             Submit
                         </Button>
                     </Box>
                 </Box>
-            </Modal>
-        </div>
+            </Modal >
+            <div>
+                <Dialog
+                    open={open2}
+                    onClose={handleClose2}
+                    aria-labelledby="alert-dialog-title"
+                    aria-describedby="alert-dialog-description"
+                >
+
+                    <DialogTitle id="alert-dialog-title">
+                        {"Are you sure you want to Submit?"}
+                    </DialogTitle>
+                    {submitLoading &&
+                        <div style={{ display: 'flex', justifyContent: 'center' }}>
+                            <CircularProgress />
+                        </div>
+                    }
+                    <DialogActions>
+                        <Button onClick={handleClose2}>Disagree</Button>
+                        <Button onClick={confirmTransaction} autoFocus>
+                            Agree
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+            </div>
+            <div>
+                <Dialog
+                    open={open3}
+                    onClose={handleClose2}
+                    aria-labelledby="alert-dialog-title"
+                    aria-describedby="alert-dialog-description"
+                >
+
+                    <DialogTitle id="alert-dialog-title">
+                        {"Updated Successfully!"}
+                    </DialogTitle>
+                    <DialogActions>
+                        <Button onClick={confirmUpdateTransaction} >
+                            Ok
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+            </div>
+        </div >
     )
 }
 

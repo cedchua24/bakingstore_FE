@@ -1,9 +1,10 @@
+import { formatCurrency } from "../../utils/numberFormat";
 import React, { useState, useEffect } from "react";
 import { useParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
-import OrderSupplierTransactionService from "./OrderSupplierTransaction.service";
-import OrderSupplierService from "./OrderSupplierService.service";
+import OrderSupplierTransactionService from "./OrderSupplierTransactionService";
+import OrderSupplierService from "./OrderSupplierServiceService";
 import TextField from '@mui/material/TextField';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -13,11 +14,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 
-import Stepper from '@mui/material/Stepper';
-import Step from '@mui/material/Step';
-import StepLabel from '@mui/material/StepLabel';
 
 const CompletedOrder = () => {
 
@@ -73,9 +70,12 @@ const CompletedOrder = () => {
                     setinvoiceTaxes(TAX_RATE * response.data.total_transaction_price);
                     setinvoiceTotal(TAX_RATE * response.data.total_transaction_price + response.data.total_transaction_price);
                 } else {
-                    setinvoiceSubtotal(response.data.total_transaction_price - TAX_RATE * response.data.total_transaction_price);
-                    setinvoiceTaxes(TAX_RATE * response.data.total_transaction_price);
-                    setinvoiceTotal(response.data.total_transaction_price);
+                    const totalPrice = response.data.total_transaction_price;
+                    const subtotal = totalPrice / (1 + TAX_RATE);
+
+                    setinvoiceSubtotal(subtotal);
+                    setinvoiceTaxes(totalPrice - subtotal);
+                    setinvoiceTotal(totalPrice);
                 }
             })
             .catch(e => {
@@ -175,8 +175,8 @@ const CompletedOrder = () => {
                             <TableRow key={row.id}>
                                 <TableCell>{row.product_name}</TableCell>
                                 <TableCell align="right">{row.quantity}</TableCell>
-                                <TableCell align="right">{row.price}</TableCell>
-                                <TableCell align="right">{row.total_price}</TableCell>
+                                <TableCell align="right">{formatCurrency(row.price)}</TableCell>
+                                <TableCell align="right">{formatCurrency(row.total_price)}</TableCell>
                             </TableRow>
                         ))}
 
@@ -187,12 +187,12 @@ const CompletedOrder = () => {
                         </TableRow>
                         <TableRow>
                             <TableCell>Tax</TableCell>
-                            <TableCell align="right">{`${(TAX_RATE * 100).toFixed(0)} %`}</TableCell>
+                            <TableCell align="right">{`${(TAX_RATE * 100).toFixed(2)} %`}</TableCell>
                             <TableCell align="right">{ccyFormat(invoiceTaxes)}</TableCell>
                         </TableRow>
                         <TableRow>
                             <TableCell colSpan={2}>Total</TableCell>
-                            <TableCell align="right" style={{ color: 'red', }}>₱. {ccyFormat(invoiceTotal)}</TableCell>
+                            <TableCell align="right" style={{ fontWeight: 'bold', }}>₱ {ccyFormat(invoiceTotal)}</TableCell>
                         </TableRow>
                     </TableBody>
                 </Table>

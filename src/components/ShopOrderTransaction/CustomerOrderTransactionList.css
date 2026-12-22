@@ -1,0 +1,1638 @@
+.customer-report-page {
+    min-height: 100vh;
+    width: calc(100% + 32px);
+    max-width: none;
+    margin-left: -16px;
+    padding: 24px 12px;
+    background: #f6f7fb;
+    color: #172033;
+}
+
+.customer-report-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    background: var(--shop-color, transparent);
+    color: #fff;
+    box-shadow: 0 16px 38px rgba(23, 32, 51, 0.18);
+}
+
+.customer-report-hero h1 {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 800;
+}
+
+.customer-report-eyebrow {
+    margin: 0 0 6px;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    opacity: 0.58;
+}
+
+.customer-report-date {
+    margin: 6px 0 0;
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 16px;
+}
+
+.customer-report-amount-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 142px;
+    padding: 5px 12px 5px 7px;
+    margin-left: auto;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.customer-report-amount-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.customer-report-amount-toggle .MuiCheckbox-root {
+    padding: 4px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.customer-report-amount-toggle .MuiCheckbox-root.Mui-checked {
+    color: #fff;
+}
+
+.customer-report-amount-toggle span {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.customer-report-amount-toggle.is-secret {
+    min-width: 180px;
+    min-height: 48px;
+    padding: 0;
+    color: transparent;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    cursor: default;
+    opacity: 0;
+}
+
+.customer-report-amount-toggle.is-secret:hover {
+    background: transparent;
+}
+
+.customer-report-filter {
+    display: grid;
+    grid-template-columns: 180px 220px auto;
+    align-items: end;
+    gap: 12px;
+    min-width: 520px;
+}
+
+.customer-report-filter label {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.customer-report-filter .form-control,
+.customer-report-filter .btn,
+.customer-report-status-select .MuiInputBase-root {
+    height: 34px;
+}
+
+.customer-report-filter .btn {
+    min-width: 86px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.customer-report-search-hero {
+    align-items: center;
+    padding: 34px 36px;
+}
+
+.customer-report-id-search {
+    grid-template-columns: minmax(260px, 1fr) 140px;
+    min-width: min(100%, 540px);
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(8px);
+}
+
+.customer-report-id-search label {
+    display: block;
+    margin-bottom: 7px;
+    color: #fff;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+
+.customer-report-id-search .form-control {
+    height: 46px;
+    padding: 10px 14px;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+}
+
+.customer-report-id-search .form-control:focus {
+    border-color: #ffd166;
+    box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.3);
+}
+
+.customer-report-id-search .btn {
+    height: 46px;
+    border: 0;
+    border-radius: 8px;
+    background: #ffd166;
+    color: #2b2118;
+    font-weight: 800;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.customer-report-id-search .btn:hover,
+.customer-report-id-search .btn:focus {
+    background: #ffdc83;
+    color: #2b2118;
+    transform: translateY(-1px);
+}
+
+.customer-report-status-select {
+    background: #fff;
+    border-radius: 6px;
+}
+
+.customer-report-status-select .MuiInputLabel-root {
+    color: #5f6673;
+    transform: translate(14px, 8px) scale(1);
+}
+
+.customer-report-status-select .MuiInputLabel-shrink {
+    transform: translate(14px, -8px) scale(0.75);
+}
+
+.customer-report-status-select .MuiSelect-select {
+    min-height: 0 !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+}
+
+.customer-report-status-select .Mui-disabled {
+    color: #172033 !important;
+    opacity: 1;
+    -webkit-text-fill-color: #172033 !important;
+}
+
+.customer-report-filter-wide {
+    grid-template-columns: 170px 170px 220px auto;
+}
+
+.customer-report-form-select {
+    height: 34px;
+    align-self: end;
+}
+
+.customer-report-error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #ffd0d0;
+    font-weight: 700;
+}
+
+.customer-report-progress {
+    margin: 16px 0;
+}
+
+.customer-report-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 18px 0;
+}
+
+.customer-report-kpis-compact {
+    grid-template-columns: repeat(2, minmax(180px, 280px));
+}
+
+.customer-report-kpi,
+.customer-report-panel,
+.customer-report-table-card {
+    border: 1px solid #e1e7f0;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(34, 47, 62, 0.08);
+}
+
+.customer-report-kpi {
+    padding: 18px;
+}
+
+.customer-report-kpi span,
+.customer-report-kpi small,
+.customer-report-muted {
+    color: #667085;
+}
+
+.customer-report-kpi strong {
+    display: block;
+    margin-top: 6px;
+    color: #172033;
+    font-size: 24px;
+    line-height: 1.15;
+}
+
+.customer-report-kpi small {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.customer-report-kpi-profit {
+    border-color: #bddfc8;
+    background: #f1fbf4;
+}
+
+.customer-report-kpi-received {
+    position: relative;
+    overflow: hidden;
+    border-color: #e9bf5d !important;
+    background: linear-gradient(135deg, #fffdf7, #fff4d5);
+    box-shadow: 0 12px 30px rgba(166, 101, 0, 0.13);
+}
+
+.customer-report-kpi-received::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 5px;
+    background: linear-gradient(#f2b21a, #a56000);
+    content: "";
+}
+
+.customer-report-kpi-received strong {
+    color: #8a4d00;
+}
+
+.customer-report-photo-card {
+    align-self: center;
+    overflow: hidden;
+    width: 230px;
+    height: 112px;
+    min-height: 0;
+    justify-self: center;
+    padding: 0;
+}
+
+.customer-report-photo-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    opacity: 0.72;
+}
+
+.customer-report-summary-grid {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.customer-report-panel {
+    padding: 20px;
+}
+
+.customer-report-payment-panel {
+    border-top: 3px solid #e0a21b;
+    background: linear-gradient(180deg, #fffefb 0, #fff 130px);
+}
+
+.customer-report-panel-header,
+.customer-report-table-header,
+.customer-report-payment-row,
+.customer-report-stat-list > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.customer-report-panel h2,
+.customer-report-table-header h2 {
+    margin: 0;
+    color: #172033;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.customer-report-payment-list,
+.customer-report-stat-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.customer-report-payment-row,
+.customer-report-stat-list > div {
+    padding: 12px;
+    border: 1px solid #edf1f6;
+    border-radius: 8px;
+    background: #fbfcfe;
+}
+
+.customer-report-payment-row span,
+.customer-report-stat-list span,
+.customer-report-table td span {
+    display: block;
+    color: #667085;
+    font-size: 12px;
+}
+
+.customer-report-payment-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: right;
+}
+
+.customer-report-icon-success {
+    color: #1f8f53;
+}
+
+.customer-report-icon-danger {
+    color: #d64545;
+}
+
+.customer-report-timing-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #e7ebf0;
+}
+
+.customer-report-timing-heading strong {
+    color: #344054;
+    font-size: 12px;
+}
+
+.customer-report-timing-heading span {
+    color: #7b8794;
+    font-size: 10px;
+    text-align: right;
+}
+
+.customer-report-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.customer-report-mini-grid > div,
+.customer-report-mini-grid > a {
+    min-height: 104px;
+    padding: 14px;
+    border-radius: 8px;
+    background: #f2f6fa;
+}
+
+.customer-report-mini-card-inside {
+    min-height: 88px !important;
+    padding: 12px 14px !important;
+    border: 1px solid #dfe6ee;
+    background: #f2f6fa !important;
+}
+
+.customer-report-mini-grid .customer-report-mini-card-inside span {
+    color: #344054;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.customer-report-mini-grid .customer-report-mini-card-inside strong {
+    color: #172033;
+    margin: 5px 0 4px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.customer-report-mini-grid .customer-report-mini-card-inside small {
+    color: #697586;
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+.customer-report-mini-card-outside {
+    position: relative;
+    margin: 0 !important;
+    border: 1px solid #dfe6ee;
+    background: #f2f6fa !important;
+    color: #172033 !important;
+}
+
+.customer-report-mini-card-outside strong {
+    color: #172033;
+}
+
+.customer-report-mini-card-link {
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.customer-report-mini-card-link:hover,
+.customer-report-mini-card-link:focus-visible {
+    background: #e8f1f8 !important;
+    box-shadow: 0 0 0 2px #4d88ad, 0 8px 18px rgba(40, 81, 111, 0.12);
+    color: inherit;
+    outline: none;
+    transform: translateY(-1px);
+}
+
+.customer-report-mini-card-link em {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: #fff;
+    color: #28516f;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+}
+
+.customer-report-mini-grid span {
+    display: block;
+    color: #667085;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.customer-report-mini-grid strong {
+    display: block;
+    margin: 6px 0;
+    font-size: 20px;
+}
+
+.customer-report-mini-grid a {
+    margin-right: 12px;
+    color: #28516f;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.customer-report-mini-grid small {
+    display: block;
+    color: #667085;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.customer-report-payment-equation {
+    width: fit-content;
+    margin: 11px auto 0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #f5f7fa;
+    color: #596579;
+    font-size: 11px;
+    text-align: center;
+}
+
+.customer-report-post-paid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 1px solid #ead7ba;
+    border-left: 3px solid #bd7a3b;
+    border-radius: 7px;
+    background: #fffaf3;
+}
+
+.customer-report-post-paid > div > span,
+.customer-report-post-paid small,
+.customer-report-post-paid-total strong,
+.customer-report-post-paid-total span {
+    display: block;
+}
+
+.customer-report-post-paid > div > span {
+    color: #805126;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.customer-report-post-paid small {
+    margin-top: 2px;
+    color: #817466;
+    font-size: 9px;
+    line-height: 1.3;
+}
+
+.customer-report-post-paid-total {
+    flex: 0 0 auto;
+    text-align: right;
+}
+
+.customer-report-post-paid-total strong {
+    color: #805126;
+    font-size: 16px;
+}
+
+.customer-report-post-paid-total span {
+    margin-top: 1px;
+    color: #8d6b4d;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.customer-report-stat-list strong {
+    margin-left: auto;
+}
+
+.customer-report-net {
+    border-color: #bddfc8 !important;
+    background: #f1fbf4 !important;
+}
+
+.customer-report-table-card {
+    overflow: hidden;
+}
+
+.customer-report-customer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.customer-report-new-customers,
+.customer-report-top-customers {
+    min-width: 0;
+}
+
+.customer-report-new-customers .customer-report-table-header,
+.customer-report-top-customers .customer-report-table-header {
+    padding: 12px 14px;
+}
+
+.customer-report-new-customers .customer-report-table-header h2,
+.customer-report-top-customers .customer-report-table-header h2 {
+    font-size: 17px;
+}
+
+.customer-report-table.customer-report-table-compact {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 12px;
+}
+
+.customer-report-customer-grid .customer-report-table-wrap {
+    overflow-x: hidden;
+}
+
+.customer-report-new-customers th:nth-child(1) {
+    width: 34%;
+}
+
+.customer-report-new-customers th:nth-child(2) {
+    width: 20%;
+}
+
+.customer-report-new-customers th:nth-child(3) {
+    width: 27%;
+}
+
+.customer-report-new-customers th:nth-child(4) {
+    width: 19%;
+}
+
+.customer-report-top-customers th:nth-child(1) {
+    width: 14%;
+}
+
+.customer-report-top-customers th:nth-child(2) {
+    width: 62%;
+}
+
+.customer-report-top-customers th:nth-child(3) {
+    width: 24%;
+}
+
+.customer-report-new-customers-wrap {
+    max-height: none;
+    overflow-y: visible;
+}
+
+.customer-report-new-customers-wrap thead {
+    position: static;
+}
+
+.customer-report-table-compact tbody tr {
+    height: 40px;
+}
+
+.customer-report-table-compact th,
+.customer-report-table-compact td {
+    box-sizing: border-box;
+    padding: 8px 10px;
+}
+
+.customer-report-table-compact th:last-child,
+.customer-report-table-compact td:last-child {
+    text-align: right;
+}
+
+.customer-report-rank {
+    color: #28516f !important;
+    font-weight: 800;
+}
+
+.customer-report-table tbody tr.customer-report-new-customer-row,
+.customer-report-table tbody tr.customer-report-new-customer-row:hover {
+    background: #eef9f2;
+}
+
+.customer-report-new-customer-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: max-content;
+    margin-top: 6px;
+    padding: 3px 7px;
+    border: 1px solid #9bd2ae;
+    border-radius: 999px;
+    background: #dff4e6;
+    color: #176b3a !important;
+    font-size: 9px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: help;
+}
+
+.customer-report-table-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.customer-report-table-header > span {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #eef3f8;
+    color: #46586d;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.customer-report-table-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.customer-report-table-tools .form-control {
+    width: min(280px, 42vw);
+    min-height: 38px;
+    border-color: #d8e0e8;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.customer-report-table-tools > span {
+    padding: 6px 10px;
+    color: #46586d;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    border-radius: 999px;
+    background: #eef3f8;
+}
+
+@media (max-width: 720px) {
+    .customer-report-table-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .customer-report-table-tools {
+        width: 100%;
+    }
+
+    .customer-report-table-tools .form-control {
+        width: 100%;
+    }
+}
+
+.customer-report-table-wrap {
+    overflow-x: auto;
+}
+
+.customer-report-table {
+    width: 100%;
+    min-width: 1320px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+
+.customer-report-table-simple {
+    min-width: 720px;
+}
+
+.customer-report-table-transaction {
+    min-width: 1300px;
+    table-layout: auto;
+}
+
+.customer-report-table-transaction .customer-report-optional-col {
+    display: none;
+}
+
+.customer-report-table-transaction th,
+.customer-report-table-transaction td {
+    padding: 9px 7px;
+    font-size: 12px;
+}
+
+.customer-report-table-transaction th {
+    white-space: normal;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: clip;
+}
+
+.customer-report-table-transaction td {
+    overflow-wrap: anywhere;
+}
+
+.customer-report-table-transaction th:nth-child(1),
+.customer-report-table-transaction td:nth-child(1) {
+    width: 92px;
+}
+
+.customer-report-table-transaction th:nth-child(2),
+.customer-report-table-transaction td:nth-child(2) {
+    width: 112px;
+}
+
+.customer-report-table-transaction th:nth-child(3),
+.customer-report-table-transaction td:nth-child(3),
+.customer-report-table-transaction th:nth-child(5),
+.customer-report-table-transaction td:nth-child(5) {
+    width: 56px;
+}
+
+.customer-report-table-transaction th:nth-child(4),
+.customer-report-table-transaction td:nth-child(4) {
+    width: 134px;
+}
+
+.customer-report-table-transaction th:nth-child(6),
+.customer-report-table-transaction td:nth-child(6),
+.customer-report-table-transaction th:nth-child(7),
+.customer-report-table-transaction td:nth-child(7),
+.customer-report-table-transaction th:nth-child(9),
+.customer-report-table-transaction td:nth-child(9),
+.customer-report-table-transaction th:nth-child(10),
+.customer-report-table-transaction td:nth-child(10) {
+    width: 78px;
+}
+
+.customer-report-table-transaction th:nth-child(8),
+.customer-report-table-transaction td:nth-child(8) {
+    width: 112px;
+}
+
+.customer-report-table-transaction th:nth-child(11),
+.customer-report-table-transaction td:nth-child(11),
+.customer-report-table-transaction th:nth-child(12),
+.customer-report-table-transaction td:nth-child(12),
+.customer-report-table-transaction th:nth-child(13),
+.customer-report-table-transaction td:nth-child(13),
+.customer-report-table-transaction th:nth-child(14),
+.customer-report-table-transaction td:nth-child(14),
+.customer-report-table-transaction th:nth-child(15),
+.customer-report-table-transaction td:nth-child(15) {
+    width: 76px;
+}
+
+.customer-report-table-transaction th:last-child,
+.customer-report-table-transaction td:last-child {
+    width: 124px;
+    min-width: 124px;
+}
+
+.customer-report-table-transaction .customer-report-actions {
+    min-width: 230px;
+}
+
+.customer-report-table-transaction .customer-report-pickup-col {
+    width: 110px;
+    min-width: 110px;
+    text-align: center;
+}
+
+.customer-report-table-transaction .customer-report-delivery-col {
+    width: 145px;
+    min-width: 145px;
+    text-align: center;
+}
+
+.customer-report-table-transaction .customer-report-actions-col {
+    position: static;
+    width: 216px;
+    min-width: 216px;
+    box-shadow: none;
+}
+
+.customer-report-table-transaction .customer-report-actions .btn {
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 12px;
+}
+
+.customer-report-table-transaction .customer-report-bank-list {
+    gap: 4px;
+}
+
+.customer-report-table-transaction .customer-report-bank-list span {
+    white-space: normal;
+    line-height: 1.25;
+}
+
+.customer-report-table th {
+    padding: 12px;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    background: #172033;
+    color: #fff;
+    font-size: 11px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.customer-report-table th:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    min-width: 156px;
+    box-shadow: -10px 0 18px rgba(23, 32, 51, 0.14);
+}
+
+.customer-report-table th:nth-last-child(3),
+.customer-report-table th:nth-last-child(2) {
+    min-width: 118px;
+}
+
+.customer-report-table td {
+    padding: 14px 12px;
+    border: 0;
+    border-right: 1px solid #edf1f6;
+    border-bottom: 1px solid #edf1f6;
+    color: #172033;
+    vertical-align: top;
+}
+
+.customer-report-table th:last-child,
+.customer-report-table td:last-child {
+    border-right: 0;
+}
+
+.customer-report-table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    min-width: 156px;
+    background: #fff;
+    box-shadow: -10px 0 18px rgba(23, 32, 51, 0.08);
+}
+
+.customer-report-table td:nth-last-child(3),
+.customer-report-table td:nth-last-child(2) {
+    min-width: 118px;
+}
+
+.customer-report-table tbody tr:hover td:last-child {
+    background: #f8fafc;
+}
+
+.customer-report-table-simple th:last-child,
+.customer-report-table-simple td:last-child {
+    position: static;
+    min-width: 0;
+    box-shadow: none;
+}
+
+.customer-report-table-simple tbody tr:hover td:last-child {
+    background: transparent;
+}
+
+.customer-report-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.customer-report-online-orders-table {
+    width: 100%;
+    min-width: 1480px;
+    table-layout: auto;
+    font-size: 13px;
+}
+
+.customer-report-online-orders-table th,
+.customer-report-online-orders-table td {
+    box-sizing: border-box;
+    padding: 10px 6px;
+    overflow-wrap: normal;
+}
+
+.customer-report-online-orders-table th {
+    white-space: normal;
+    line-height: 1.15;
+}
+
+.customer-report-online-orders-table th:nth-last-child(2),
+.customer-report-online-orders-table th:nth-last-child(3),
+.customer-report-online-orders-table td:nth-last-child(2),
+.customer-report-online-orders-table td:nth-last-child(3) {
+    min-width: 0;
+}
+
+.customer-report-online-orders-table .customer-report-payment-account {
+    line-height: 1.25;
+    white-space: normal;
+}
+
+.customer-report-online-orders-table {
+    min-width: 1200px;
+}
+
+.customer-report-online-orders-table .customer-report-pickup-col {
+    width: 88px;
+    min-width: 88px;
+    text-align: center;
+}
+
+.customer-report-online-orders-table .customer-report-delivery-col {
+    width: 122px;
+    min-width: 122px;
+    text-align: center;
+}
+
+.customer-report-delivery-order-badge {
+    display: inline-flex !important;
+    width: fit-content;
+    margin-top: 5px;
+    padding: 3px 7px;
+    border: 1px solid #f4c76b;
+    border-radius: 999px;
+    background: #fff2cf;
+    color: #8a4b00 !important;
+    font-size: 9px !important;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1.1;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.customer-report-overpayment-row td {
+    background: #fff7f7;
+}
+
+.customer-report-table .customer-report-overpayment-row td:last-child {
+    background: #fff7f7;
+}
+
+.customer-report-overpayment-row td:first-child {
+    box-shadow: inset 5px 0 0 #d92d20;
+}
+
+.customer-report-table tbody .customer-report-overpayment-row:hover td,
+.customer-report-table tbody .customer-report-overpayment-row:hover td:last-child {
+    background: #ffeded;
+}
+
+.customer-report-overpayment-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: fit-content;
+    min-height: 22px;
+    padding: 4px 8px;
+    border: 1px solid #f04438;
+    border-radius: 999px;
+    background: #d92d20;
+    color: #fff !important;
+    font-size: 9px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 5px 12px rgba(217, 45, 32, .24);
+    cursor: help;
+}
+
+.customer-report-refunded-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: fit-content;
+    min-height: 19px;
+    padding: 3px 7px;
+    border: 1px solid #b42318;
+    border-radius: 999px;
+    background: #b42318;
+    color: #fff !important;
+    font-size: 8px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 4px 9px rgba(180, 35, 24, .2);
+    cursor: help;
+}
+
+.customer-report-delivery-fee-row td {
+    background: #fffaf0;
+}
+
+.customer-report-table .customer-report-delivery-fee-row td:last-child {
+    background: #fffaf0;
+}
+
+.customer-report-delivery-fee-row td:first-child {
+    box-shadow: inset 5px 0 0 #d97706;
+}
+
+.customer-report-table tbody .customer-report-delivery-fee-row:hover td,
+.customer-report-table tbody .customer-report-delivery-fee-row:hover td:last-child {
+    background: #fff4dc;
+}
+
+.customer-report-delivery-fee-badge {
+    display: inline-flex !important;
+    align-items: center;
+    width: fit-content;
+    min-height: 22px;
+    padding: 4px 8px;
+    border: 1px solid #f59e0b;
+    border-radius: 999px;
+    background: #b45309;
+    color: #fff !important;
+    font-size: 9px !important;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 5px 12px rgba(180, 83, 9, .22);
+    cursor: help;
+}
+
+.customer-report-overpayment-total {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 4px;
+    padding: 5px 7px;
+    border: 1px solid #fda29b;
+    border-radius: 7px;
+    background: #fff;
+}
+
+.customer-report-overpayment-total small {
+    color: #b42318;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.customer-report-overpayment-total strong {
+    color: #b42318;
+}
+
+.report-delivery-table {
+    min-width: 1420px;
+    margin-bottom: 0;
+    font-size: 12px;
+}
+
+.report-delivery-table thead th {
+    padding: 10px 8px;
+    border-color: #344054;
+    background: #172033;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1.25;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: normal;
+}
+
+.report-delivery-table tbody td {
+    padding: 10px 8px;
+    border-color: #e5eaf0;
+    vertical-align: top;
+}
+
+.report-delivery-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.report-delivery-table .btn {
+    min-width: 78px;
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.legacy-report-delivery-table {
+    display: none;
+}
+
+.customer-report-online-orders-table .customer-report-actions-col {
+    position: static;
+    width: 194px;
+    min-width: 194px;
+    box-shadow: none;
+}
+
+.customer-report-payment-account {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.customer-report-payment-account strong {
+    color: #172033;
+    font-weight: 800;
+}
+
+.customer-report-payment-account small {
+    display: block;
+    color: #667085;
+    line-height: 1.25;
+}
+
+.customer-report-received-total {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    width: max-content;
+    margin-top: 3px;
+    padding: 3px 5px;
+    border: 1px solid #f3a6a6;
+    border-radius: 5px;
+    background: #fff;
+}
+
+.customer-report-received-total small {
+    color: #b42318;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.customer-report-received-total strong {
+    color: #b42318;
+    font-size: 10px;
+}
+
+.customer-report-online-orders-table .customer-report-actions {
+    min-width: 136px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.customer-report-online-orders-table .customer-report-actions .btn {
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 12px;
+}
+
+.customer-report-id,
+.customer-report-amount {
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.customer-report-id-cell {
+    position: relative;
+    min-width: 72px;
+    padding-left: 16px !important;
+}
+
+.customer-report-table-transaction .customer-report-id-cell {
+    min-width: 92px;
+}
+
+.customer-report-id-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.customer-report-vip-stripe {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 5px;
+    border-radius: 0 999px 999px 0;
+}
+
+.customer-report-order-id {
+    color: #172033 !important;
+    font-size: 13px !important;
+    line-height: 1;
+}
+
+.customer-report-vip-badge {
+    display: inline-flex !important;
+    align-items: center;
+    max-width: 120px;
+    min-height: 18px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: #fff !important;
+    font-size: 9px !important;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: 0 6px 14px rgba(23, 32, 51, 0.18);
+    cursor: help;
+}
+
+.customer-report-vip-badge-list {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 120px;
+}
+
+.customer-report-tag-list {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 3px;
+    max-width: 120px;
+    margin-top: 5px;
+}
+
+.customer-report-tag {
+    display: inline-flex !important;
+    align-items: center;
+    max-width: 112px;
+    min-height: 17px;
+    padding: 2px 6px;
+    overflow: hidden;
+    border: 1px solid #c7d2fe;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca !important;
+    font-size: 9px !important;
+    font-weight: 800;
+    line-height: 1;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.customer-report-bank-list {
+    display: grid;
+    gap: 6px;
+}
+
+.customer-report-bank-list span {
+    color: #172033 !important;
+    font-weight: 700;
+}
+
+.customer-report-bank-list small {
+    color: #667085;
+}
+
+.customer-report-date-cell,
+.customer-report-status-action,
+.customer-report-delivery-pending,
+.customer-report-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.customer-report-rider-action,
+.customer-report-pickup-action,
+.customer-report-delivery-action {
+    align-items: flex-start;
+    flex-direction: column;
+    min-width: 92px;
+}
+
+.customer-report-pickup-action,
+.customer-report-delivery-action {
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+}
+
+.customer-report-rider-action {
+    padding-right: 10px;
+}
+
+.customer-report-rider-action > span {
+    min-height: 24px;
+}
+
+.customer-report-rider-action .MuiIconButton-root,
+.customer-report-pickup-action .MuiIconButton-root {
+    margin-left: -6px;
+}
+
+.customer-report-pickup-action .MuiIconButton-root,
+.customer-report-delivery-action > .MuiIconButton-root {
+    display: block;
+    margin: 0 auto;
+}
+
+.customer-report-date-changed {
+    color: #b36b00 !important;
+    font-weight: 800;
+}
+
+.status-pill {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px !important;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.status-success {
+    background: #e8f7ee;
+    color: #177245 !important;
+}
+
+.status-warning {
+    background: #fff3dd;
+    color: #a45c00 !important;
+}
+
+.status-danger {
+    background: #ffe9e9;
+    color: #bd2d2d !important;
+}
+
+.customer-report-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-width: 132px;
+    gap: 6px;
+}
+
+.customer-report-actions a,
+.customer-report-actions > span {
+    display: block;
+    min-width: 0;
+}
+
+.customer-report-actions .btn {
+    width: 100%;
+    padding-right: 8px;
+    padding-left: 8px;
+}
+
+.customer-report-update-btn {
+    grid-column: 1 / -1;
+    font-weight: 800;
+}
+
+.customer-report-actions.customer-report-actions-compact {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 182px;
+    gap: 3px;
+}
+
+.customer-report-actions-compact .MuiIconButton-root {
+    width: 34px;
+    height: 34px;
+    padding: 5px;
+    color: #6a737e;
+    border: 1px solid #e2e5e9;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.customer-report-actions-compact .MuiIconButton-root:hover {
+    color: #9a501a;
+    border-color: #d7a47f;
+    background: #fffaf5;
+}
+
+.customer-report-actions-compact .customer-report-update-action {
+    color: #9a501a;
+    border-color: #d7a47f;
+}
+
+.customer-report-actions-compact .customer-report-delete-action {
+    color: #dc3545;
+}
+
+/* Warm yellow theme for the customer transaction screen. */
+.customer-report-page-yellow {
+    background: #f5f6f8;
+}
+
+.customer-report-page-yellow .customer-report-hero {
+    border-color: transparent;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #7a4300, #e6a313);
+    box-shadow: 0 16px 38px rgba(138, 75, 0, .18);
+}
+
+.customer-report-page-yellow .customer-report-table th {
+    background: #7a4300;
+}
+
+.customer-report-page-yellow .customer-report-filter .btn:not(.customer-report-id-search .btn) {
+    border-color: #e0a21b;
+    background: #ffd166;
+    color: #2b2118;
+    font-weight: 800;
+}
+
+.customer-report-page-yellow .customer-report-filter .btn:not(.customer-report-id-search .btn):hover,
+.customer-report-page-yellow .customer-report-filter .btn:not(.customer-report-id-search .btn):focus {
+    border-color: #c88700;
+    background: #f4b41a;
+    color: #2b2118;
+}
+
+.customer-report-page-yellow .customer-report-progress .MuiLinearProgress-bar {
+    background: #e0a21b;
+}
+
+.customer-report-page-yellow .customer-report-kpi:not(.customer-report-kpi-profit) {
+    border-color: #f0dfb2;
+}
+
+.customer-report-page-yellow .customer-report-mini-grid a,
+.customer-report-page-yellow .customer-report-id,
+.customer-report-page-yellow .customer-report-table-header a {
+    color: #a56000;
+}
+
+.customer-report-page-yellow .customer-report-table tbody tr:hover {
+    background: #fff9e8;
+}
+
+.customer-report-empty {
+    padding: 34px !important;
+    color: #bd2d2d !important;
+    text-align: center;
+    font-weight: 800;
+}
+
+@media (max-width: 1100px) {
+    .customer-report-hero,
+    .customer-report-summary-grid,
+    .customer-report-customer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-report-hero {
+        display: grid;
+        align-items: stretch;
+    }
+
+    .customer-report-filter {
+        min-width: 0;
+    }
+
+    .customer-report-kpis {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 1366px) {
+    .customer-report-page-yellow {
+        width: calc(100% + 20px);
+        margin-left: -10px;
+        padding: 18px 6px;
+    }
+
+    .customer-report-online-orders-table {
+        min-width: 1100px;
+        font-size: 11.5px;
+    }
+
+    .customer-report-online-orders-table th,
+    .customer-report-online-orders-table td {
+        padding: 8px 4px;
+    }
+
+    .customer-report-online-orders-table .customer-report-pickup-col {
+        width: 78px;
+        min-width: 78px;
+    }
+
+    .customer-report-online-orders-table .customer-report-delivery-col {
+        width: 108px;
+        min-width: 108px;
+    }
+
+    .customer-report-online-orders-table .customer-report-actions-col {
+        width: 174px;
+        min-width: 174px;
+    }
+
+    .customer-report-online-orders-table .customer-report-actions-compact {
+        min-width: 170px;
+        gap: 2px;
+    }
+
+    .customer-report-online-orders-table .customer-report-actions-compact .MuiIconButton-root {
+        width: 32px;
+        height: 32px;
+        padding: 5px;
+    }
+
+    .customer-report-online-orders-table .status-pill {
+        min-height: 22px;
+        padding: 3px 6px;
+        font-size: 10px !important;
+    }
+}
+
+@media (max-width: 720px) {
+    .customer-report-page {
+        width: 100%;
+        margin-left: 0;
+        padding: 14px;
+    }
+
+    .customer-report-hero {
+        padding: 20px;
+    }
+
+    .customer-report-hero h1 {
+        font-size: 28px;
+    }
+
+    .customer-report-filter,
+    .customer-report-kpis,
+    .customer-report-mini-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-report-post-paid {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .customer-report-post-paid-total {
+        text-align: left;
+    }
+}
