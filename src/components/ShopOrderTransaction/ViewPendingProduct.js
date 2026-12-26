@@ -100,15 +100,20 @@ const ViewPendingProduct = ({
             });
 
     }
-    const totalSum = (numbers) => {
-        // numbers.reduce((accumulator, currentValue) => accumulator + currentValue, 0);
-        // return numbers.reduce((acc, { total_order_quantity }) => acc + total_order_quantity, 0);
-        var result;
-        result = numbers.reduce((acc, { total_order_quantity }) => acc + total_order_quantity, 0);
+    const formatQuantity = (quantity) => {
+        const pieces = Number(quantity) || 0;
+        const piecesPerPack = Number(product.quantity);
 
-        return result < product.quantity ? result + " Pc" : Math.floor(result / product.quantity) + " " + product.packaging + " / " + result + " Pc"
+        if (piecesPerPack > 1 && pieces >= piecesPerPack && product.packaging) {
+            return `${Math.floor(pieces / piecesPerPack)} ${product.packaging} / ${pieces} Pc`;
+        }
 
-    }
+        return `${pieces} Pc`;
+    };
+    const totalPieces = shopOrderTransaction.data.reduce(
+        (total, row) => total + (Number(row.total_order_quantity) || 0),
+        0
+    );
 
     const numberFormat = (value) =>
         new Intl.NumberFormat('en-us', {
@@ -166,7 +171,7 @@ const ViewPendingProduct = ({
                 <br></br>
                 <Form.Group className="w-25 mb-3" controlId="formBasicEmail">
                     <Form.Label>Total Count:</Form.Label>
-                    <Form.Control type="text" value={totalSum(shopOrderTransaction.data)} disabled />
+                    <Form.Control type="text" value={formatQuantity(totalPieces)} disabled />
                 </Form.Group>
             </Form>
             <Form className="product-order-summary">
@@ -182,7 +187,7 @@ const ViewPendingProduct = ({
             </Form>
             <div className="product-order-results">
                 <legend align="center" style={{ fontWeight: 'bold' }} >{tableTitle}</legend>
-                <legend align="center" style={{ fontWeight: 'bold', color: 'orange' }} > Note! Quantity is compute by per piece! </legend>
+                <p className="text-center">Pc shows the total number of pieces, including pieces in full packs.</p>
 
 
                 <table className="table table-bordered product-order-table" >
@@ -240,7 +245,7 @@ const ViewPendingProduct = ({
                                                 : <p style={{ fontWeight: 'bold', color: 'orange', }}>PENDING</p>}
                                             </td>
 
-                                            <td style={{ color: "red" }}>{shopOrderTransaction.business_type == 'WHOLESALE' ? shopOrderTransaction.shop_order_quantity * shopOrderTransaction.quantity : shopOrderTransaction.shop_order_quantity}</td>
+                                            <td style={{ color: "red" }}>{formatQuantity(shopOrderTransaction.total_order_quantity)}</td>
                                             <td>
                                                 <Link variant="primary" to={"../shopOrderTransaction/completedShopOrderTransaction/" + shopOrderTransaction.id}   >
                                                     <Button variant="primary" >
