@@ -126,6 +126,8 @@
     color: #a3620b;
 }
 
+.po-report-status-filter.payment-recorded .MuiSelect-select,
+.po-report-filter-option.payment-recorded,
 .po-report-status-filter.send-to-supplier .MuiSelect-select,
 .po-report-filter-option.send-to-supplier {
     color: #225bb5;
@@ -157,6 +159,7 @@
     border-color: #ddb26f;
 }
 
+.po-report-status-filter.payment-recorded .MuiOutlinedInput-notchedOutline,
 .po-report-status-filter.send-to-supplier .MuiOutlinedInput-notchedOutline {
     border-color: #8eb2e9;
 }
@@ -180,6 +183,7 @@
 
 .po-report-filter-option.all.Mui-selected { background: #f0f2f4; }
 .po-report-filter-option.pending.Mui-selected { background: #fff5e4; }
+.po-report-filter-option.payment-recorded.Mui-selected,
 .po-report-filter-option.send-to-supplier.Mui-selected { background: #edf4ff; }
 .po-report-filter-option.completed.Mui-selected { background: #eaf7ef; }
 .po-report-filter-option.rejected.Mui-selected { background: #fff0ef; }
@@ -546,6 +550,7 @@
     border-color: #edb4b4;
 }
 
+.po-report-status-payment-recorded,
 .po-report-status-send-to-supplier {
     color: #315b9b;
     background: #edf4ff;

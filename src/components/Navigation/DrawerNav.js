@@ -579,11 +579,6 @@ export default function PersistentDrawerLeft() {
 
     const [paymentType, setPaymentType] = useState([
         {
-            "name": "Add Payment Type Supplier",
-            "url": "/poPaymentType",
-            "icon": <AddIcon />
-        },
-        {
             "name": "Payment Account List",
             "url": "/poPaymentTypeList",
             "icon": <ListIcon />
@@ -896,6 +891,11 @@ export default function PersistentDrawerLeft() {
         {
             "name": "Purchase Orders",
             "url": "/reports/reportPurchaseOrderList",
+            "icon": <ListIcon />
+        },
+        {
+            "name": "Inventory Payment Value",
+            "url": "/reports/inventoryPaymentValue",
             "icon": <ListIcon />
         }
 

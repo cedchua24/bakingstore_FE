@@ -1,6 +1,10 @@
 import axios from "axios";
 
 class InventoryService {
+    getPaymentValueReport() {
+        return axios.get("/api/inventory/payment-value-report");
+    }
+
     getSummary(params = {}) {
         return axios.get("/api/inventory/summary", { params });
     }

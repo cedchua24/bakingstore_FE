@@ -336,6 +336,7 @@ import SalesImpactAnalysis from "./components/Reports/SalesImpactAnalysis";
 import ReportBar from "./components/Reports/ReportBar";
 import ReportPurchaseOrder from "./components/Reports/ReportPurchaseOrder";
 import ReportPurchaseOrderList from "./components/Reports/ReportPurchaseOrderList";
+import InventoryPaymentValueReport from "./components/Reports/InventoryPaymentValueReport";
 import ReportPurchaseOrderPendingList from "./components/Reports/ReportPurchaseOrderPendingList";
 import ReportPurchaseOrderApproval from "./components/Reports/ReportPurchaseOrderApproval";
 import ReportPurchaseOrderPendingSupplier from "./components/Reports/ReportPurchaseOrderPendingSupplier";
@@ -789,6 +790,7 @@ const App = () => {
           <Route exact path="/reports/reportBar" element={<ReportBar />} />
           <Route exact path="/reports/reportPurchaseOrder" element={<ReportPurchaseOrder />} />
           <Route exact path="/reports/reportPurchaseOrderList" element={<ReportPurchaseOrderList />} />
+          <Route path="/reports/inventoryPaymentValue" element={<InventoryPaymentValueReport />} />
           <Route exact path="/reports/ReportPurchaseOrderPendingList" element={<ReportPurchaseOrderPendingList />} />
           <Route exact path="/reports/reportPurchaseOrderApproval" element={<ReportPurchaseOrderApproval />} />
           <Route exact path="/reports/reportPurchaseOrderPendingSupplier" element={<ReportPurchaseOrderPendingSupplier />} />

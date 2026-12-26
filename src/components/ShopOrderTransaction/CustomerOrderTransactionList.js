@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from 'react-bootstrap';
@@ -45,7 +45,8 @@ import { getPrimaryTransactionVipCustomer, getTransactionVipCustomers, getTransa
 import { getTransactionCategoryTags } from "./shopOrderTransactionTagHelpers";
 import { formatPaymentLabel, getPaymentLabelParts } from "./shopOrderPaymentHelpers";
 import CentralCustomerPaymentService from "../Accounting/CentralCustomerPaymentService";
-import { ACCOUNTING_TOKEN_KEY } from "../Accounting/accountingApi";
+import { ensureAccountingSession } from "../Accounting/accountingApi";
+import { centralCustomerPaymentLabel } from "../Accounting/useCentralCustomerPaymentSummaries";
 import { getAuthUserIdFromCookie } from "../User/authSession";
 
 import LinearProgress from '@mui/material/LinearProgress';
@@ -211,6 +212,9 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
 
     const [shopOrderTransactionList, setShopOrderTransactionList] = useState([]);
     const [accountingSummaries, setAccountingSummaries] = useState({});
+    const [accountingPaymentsLoading, setAccountingPaymentsLoading] = useState(false);
+    const [accountingPaymentsError, setAccountingPaymentsError] = useState("");
+    const accountingRequest = useRef(0);
     const [overpaymentsByTransactionId, setOverpaymentsByTransactionId] = useState({});
 
     const [submitLoadingAdd, setSubmitLoadingAdd] = useState(false);
@@ -224,20 +228,28 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
     const [submitDeliveryLoadingDisabled, setSubmitDeliveryLoadingDisabled] = useState(false);
 
     const fetchAccountingSummaries = async (transactions = []) => {
+        const requestId = ++accountingRequest.current;
         const orderIds = transactions
             .map((transaction) => Number(transaction.id))
             .filter((orderId) => Number.isInteger(orderId) && orderId > 0);
 
-        if (!localStorage.getItem(ACCOUNTING_TOKEN_KEY) || orderIds.length === 0) {
-            setAccountingSummaries({});
-            return;
-        }
+        setAccountingSummaries({});
+        setAccountingPaymentsError("");
+        setAccountingPaymentsLoading(orderIds.length > 0);
+        if (orderIds.length === 0) return;
 
         try {
-            setAccountingSummaries(await CentralCustomerPaymentService.summaries([...new Set(orderIds)]));
+            const token = await ensureAccountingSession();
+            if (!token) throw new Error("Sign in to load Central Accounting payments.");
+
+            const summaries = await CentralCustomerPaymentService.summaries(orderIds);
+            if (requestId === accountingRequest.current) setAccountingSummaries(summaries);
         } catch (error) {
-            setAccountingSummaries({});
-            console.log("Unable to load Central Accounting payments", error);
+            if (requestId === accountingRequest.current) {
+                setAccountingPaymentsError(error.response?.data?.message || error.message || "Unable to load Central Accounting payments.");
+            }
+        } finally {
+            if (requestId === accountingRequest.current) setAccountingPaymentsLoading(false);
         }
     };
 
@@ -819,17 +831,6 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
 
     const money = (value) => numberFormat(value || 0);
 
-    const paidInsidePeriod = Number(shopOrderTransaction.total_paid_inside_period) || 0;
-    const paidOutsidePeriod = Number(shopOrderTransaction.total_paid_outside_period) || 0;
-    const paidInsidePeriodCount = Number(shopOrderTransaction.total_paid_inside_period_count) || 0;
-    const paidOutsidePeriodCount = Number(shopOrderTransaction.total_paid_outside_period_count) || 0;
-    const totalReceived = Number(
-        shopOrderTransaction.total_received ?? (paidInsidePeriod + paidOutsidePeriod)
-    ) || 0;
-    const totalPostPaid = Number(
-        shopOrderTransaction.total_post_paid ?? shopOrderTransaction.total_paid_outdated
-    ) || 0;
-    const totalReceivedCount = paidInsidePeriodCount + paidOutsidePeriodCount;
     const totalReportExpenses = expensesMandatory.total_expense || expensesMandatory.total_expenses || 0;
     const netProfit = (discountLoss.total_amount || 0) + (shopOrderTransaction.total_profit || 0) - totalReportExpenses + (spoilage.total_cost || 0);
 
@@ -1023,13 +1024,18 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                         ...line,
                         paymentId: payment.id,
                         paymentDate: payment.payment_date,
+                        orderDate: transaction.date,
                         netAmount: lineTotal > 0 ? netPayment * (Number(line.amount || 0) / lineTotal) : 0,
                     }));
                 });
         });
 
+    const selectedReportDate = moment(customerOrderDate.date).format("YYYY-MM-DD");
+    const centralCurrentLines = centralFallbackPaymentLines.filter((line) => (
+        String(line.paymentDate || "").slice(0, 10) === selectedReportDate
+    ));
     const centralPaymentBreakdown = Array.from(
-        centralFallbackPaymentLines.reduce((breakdown, line) => {
+        centralCurrentLines.reduce((breakdown, line) => {
             const key = `${line.financial_account_id || line.financial_account?.id || "account"}-${line.payment_method_id || line.payment_method?.id || "method"}`;
             const current = breakdown.get(key) || { key, line, totalAmount: 0, totalCount: 0, confirmedCount: 0 };
             current.totalAmount += Number(line.netAmount || 0);
@@ -1040,22 +1046,25 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
         }, new Map()).values()
     ).filter((payment) => payment.totalAmount > 0);
 
-    const selectedReportDate = moment(customerOrderDate.date).format("YYYY-MM-DD");
-    const centralCurrentLines = centralFallbackPaymentLines.filter((line) => (
-        moment(line.paymentDate).isValid() && moment(line.paymentDate).format("YYYY-MM-DD") === selectedReportDate
-    ));
-    const centralPostLines = centralFallbackPaymentLines.filter((line) => (
-        moment(line.paymentDate).isValid() && moment(line.paymentDate).format("YYYY-MM-DD") > selectedReportDate
-    ));
-    const centralCurrentPaid = centralCurrentLines.reduce((total, line) => total + Number(line.netAmount || 0), 0);
-    const centralPostPaid = centralPostLines.reduce((total, line) => total + Number(line.netAmount || 0), 0);
-    const centralCashToday = centralCurrentLines
-        .filter((line) => line.payment_method?.type === "cash")
-        .reduce((total, line) => total + Number(line.netAmount || 0), 0);
-    const centralOnlineToday = centralCurrentPaid - centralCashToday;
-    const totalPaidToday = Number(shopOrderTransaction.total_paid || 0) + Number(shopOrderTransaction.total_paid_prev || 0) + centralCurrentPaid;
-    const totalCashToday = Number(shopOrderTransaction.total_cash || 0) + Number(shopOrderTransaction.total_cash_prev || 0) + centralCashToday;
-    const totalOnlineToday = Number(shopOrderTransaction.total_online || 0) + Number(shopOrderTransaction.total_online_prev || 0) + centralOnlineToday;
+    const sumPaymentLines = (lines) => lines.reduce((total, line) => total + line.netAmount, 0);
+    const paymentCount = (lines) => new Set(lines.map(line => line.paymentId)).size;
+    const isSameDayOrder = (line) => String(line.orderDate || "").slice(0, 10) === selectedReportDate;
+    const centralSameDayLines = centralCurrentLines.filter(isSameDayOrder);
+    const centralOtherDateLines = centralCurrentLines.filter(line => !isSameDayOrder(line));
+    const centralPostLines = centralFallbackPaymentLines.filter(line =>
+        isSameDayOrder(line) && String(line.paymentDate || "").slice(0, 10) > selectedReportDate
+    );
+    const legacyInsidePeriod = Number(shopOrderTransaction.total_paid_inside_period) || 0;
+    const legacyOutsidePeriod = Number(shopOrderTransaction.total_paid_outside_period) || 0;
+    const paidInsidePeriod = legacyInsidePeriod + sumPaymentLines(centralSameDayLines);
+    const paidOutsidePeriod = legacyOutsidePeriod + sumPaymentLines(centralOtherDateLines);
+    const paidInsidePeriodCount = (Number(shopOrderTransaction.total_paid_inside_period_count) || 0) + paymentCount(centralSameDayLines);
+    const paidOutsidePeriodCount = (Number(shopOrderTransaction.total_paid_outside_period_count) || 0) + paymentCount(centralOtherDateLines);
+    const totalReceived = (Number(shopOrderTransaction.total_received ?? (legacyInsidePeriod + legacyOutsidePeriod)) || 0)
+        + sumPaymentLines(centralCurrentLines);
+    const totalReceivedCount = paidInsidePeriodCount + paidOutsidePeriodCount;
+    const totalPostPaid = (Number(shopOrderTransaction.total_post_paid ?? shopOrderTransaction.total_paid_outdated) || 0)
+        + sumPaymentLines(centralPostLines);
     const legacyPaymentBreakdown = Array.isArray(shopOrderTransaction.payment) ? shopOrderTransaction.payment : [];
 
     const displayedPaymentStatus = (transaction) => {
@@ -1281,9 +1290,12 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                     </div>
 
                     <div className="customer-report-payment-list">
-                        {!Array.isArray(shopOrderTransaction.payment) || shopOrderTransaction.payment.length === 0 ? (
-                            <p className="customer-report-muted">No payment method data available.</p>
-                        ) : shopOrderTransaction.payment.map((payment) => (
+                        {accountingPaymentsLoading && <p className="customer-report-muted">Loading Central Accounting payments…</p>}
+                        {accountingPaymentsError && <p className="customer-report-muted" role="alert">{accountingPaymentsError}</p>}
+                        {!accountingPaymentsLoading && !accountingPaymentsError &&
+                            legacyPaymentBreakdown.length === 0 && centralPaymentBreakdown.length === 0 &&
+                            <p className="customer-report-muted">No payment method data available.</p>}
+                        {legacyPaymentBreakdown.map((payment) => (
                             <div className="customer-report-payment-row" key={payment.payment_type_po_id || payment.id}>
                                 <div>
                                     <strong>{formatPaymentLabel(payment)}</strong>
@@ -1303,6 +1315,23 @@ const CustomerOrderTransactionList = ({ searchByTransactionId = false }) => {
                                 </div>
                             </div>
                         ))}
+                        {centralPaymentBreakdown.map(({ key, line, totalAmount, totalCount, confirmedCount }) => {
+                            const label = centralCustomerPaymentLabel(line) || "Accounting payment";
+                            return <div className="customer-report-payment-row" key={`central-${key}`}>
+                                <div><strong>{label}</strong></div>
+                                <div className="customer-report-payment-actions">
+                                    <Link to={`/shopOrderTransaction/paymentTypeSales/central-${line.financial_account_id || line.financial_account?.id}+${selectedReportDate}`} aria-label={`View ${label} reconciliation`}>
+                                        <PageviewIcon color="primary" />
+                                    </Link>
+                                    {confirmedCount < totalCount ? (
+                                        <Tooltip title={`Some payments in ${label} are unconfirmed`}>
+                                            <span><CloseIcon className="customer-report-icon-danger" /></span>
+                                        </Tooltip>
+                                    ) : <CheckIcon className="customer-report-icon-success" />}
+                                    <strong>{money(totalAmount)}</strong>
+                                </div>
+                            </div>;
+                        })}
                     </div>
 
                     <div className="customer-report-timing-heading">

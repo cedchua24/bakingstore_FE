@@ -27,11 +27,16 @@ const CentralPurchaseOrderPaymentService = {
     },
 
     async summaries(externalOrderIds) {
-        const response = await accountingApi.post("/integrations/purchase-orders/summaries", {
-            source,
-            external_order_ids: externalOrderIds,
-        });
-        return response.data?.data || {};
+        const orderIds = [...new Set(externalOrderIds)];
+        const summaries = {};
+        for (let start = 0; start < orderIds.length; start += 500) {
+            const response = await accountingApi.post("/integrations/purchase-orders/summaries", {
+                source,
+                external_order_ids: orderIds.slice(start, start + 500),
+            });
+            Object.assign(summaries, response.data?.data);
+        }
+        return summaries;
     },
 
     async createPayment(payload) {

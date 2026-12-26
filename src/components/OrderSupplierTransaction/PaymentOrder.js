@@ -333,7 +333,7 @@ const PaymentOrder = () => {
 
 
     const updateOrderTransaction = () => {
-        if (Number(orderSupplierTransaction.payment_status) === 1) return;
+        if (isFullyPaid || !paymentCompleted) return;
         setSubmitLoadingAdd(true);
         setIsAddDisabled(true);
         OrderSupplierTransactionService.setToCompletePaymentTransaction(id)
@@ -446,6 +446,7 @@ const PaymentOrder = () => {
             amount: line.amount,
             payment_date: payment.payment_date,
             status: payment.status,
+            settlement_status: payment.settlement_status,
             installment_count: line.installment_count,
             obligations: line.obligation_charges || [],
             is_central: true,
@@ -539,6 +540,8 @@ const PaymentOrder = () => {
     };
 
     const isFullyPaid = Number(orderSupplierTransaction.payment_status) === 1;
+    const paymentCompleted = modeOfPaymentDTO.settlement_status === 'completed';
+    const awaitingSettlement = modeOfPaymentDTO.settlement_status === 'payment_recorded';
     const selectedPaymentMethod = paymentTermList.find((method) => Number(method.id) === Number(modeOfPaymentPo.payment_term_id));
     const accountKindsByMethod = {
         cash: ['cash'],
@@ -586,7 +589,7 @@ const PaymentOrder = () => {
 
             {message &&
                 <Alert className="po-products-alert" variant="filled" severity="success">
-                    Payment added successfully.
+                    Payment recorded successfully.
                 </Alert>
             }
             {validator.isShow &&
@@ -608,11 +611,11 @@ const PaymentOrder = () => {
                                     <strong>{orderSupplierTransaction.order_date || '—'}</strong>
                                 </TableCell>
                                 <TableCell>
-                                    <div className="po-summary-label"><AccountBalanceWalletOutlinedIcon /> Paid</div>
+                                    <div className="po-summary-label"><AccountBalanceWalletOutlinedIcon /> Payment recorded</div>
                                     <strong>{numberFormat(modeOfPaymentDTO.total_payment || 0)}</strong>
                                 </TableCell>
                                 <TableCell align="right">
-                                    <div className="po-summary-label po-summary-label-right">Balance due</div>
+                                    <div className="po-summary-label po-summary-label-right">Remaining to record</div>
                                     <strong className="po-summary-total">{numberFormat(modeOfPaymentDTO.balance || 0)}</strong>
                                 </TableCell>
                             </TableRow>
@@ -750,9 +753,13 @@ const PaymentOrder = () => {
                     </div>
                 </div>
                 </section>
-            ) : (
+            ) : awaitingSettlement ? (
+                <Alert className="po-payment-complete-alert" severity="info">
+                    <strong>Payment recorded.</strong> Waiting for Accounting to settle the card dues or clear the cheque.
+                </Alert>
+            ) : paymentCompleted && (
                 <Alert className="po-payment-complete-alert" icon={<CheckCircleOutlineRoundedIcon />} severity="success">
-                    This purchase order is fully paid.
+                    <strong>Payment completed.</strong> This purchase order is fully paid.
                 </Alert>
             )}
 
@@ -793,11 +800,17 @@ const PaymentOrder = () => {
                             );
 
                             return (
-                            <TableRow key={row.id} hover>
+                            <TableRow key={row.payment_line_id || row.id} hover>
                                 <TableCell>
                                     <strong>{paymentAccountLabel(row, false)}</strong>
                                     {row.status === 'voided' && (
                                         <Typography variant="caption" display="block" color="error.main">Voided</Typography>
+                                    )}
+                                    {row.settlement_status === 'payment_recorded' && (
+                                        <Typography variant="caption" display="block" color="info.dark">Payment recorded · Awaiting settlement</Typography>
+                                    )}
+                                    {row.settlement_status === 'completed' && (
+                                        <Typography variant="caption" display="block">Completed</Typography>
                                     )}
                                 </TableCell>
                                 <TableCell align="right"><strong>{numberFormat(row.amount || 0)}</strong></TableCell>
@@ -818,7 +831,7 @@ const PaymentOrder = () => {
                             );
                         })}
                         <TableRow className="po-grand-total-row">
-                            <TableCell>Total paid</TableCell>
+                            <TableCell>Total recorded</TableCell>
                             <TableCell align="right">{numberFormat(modeOfPaymentDTO.total_payment || 0)}</TableCell>
                             <TableCell colSpan={2}></TableCell>
                         </TableRow>
@@ -882,7 +895,7 @@ const PaymentOrder = () => {
 
             <section className="po-payment-completion">
                 <Button
-                    disabled={isFullyPaid || Number(modeOfPaymentDTO.balance) !== 0 || isAddDisabled}
+                    disabled={isFullyPaid || !paymentCompleted || isAddDisabled}
                     variant="contained"
                     onClick={updateOrderTransaction}
                     size="large"

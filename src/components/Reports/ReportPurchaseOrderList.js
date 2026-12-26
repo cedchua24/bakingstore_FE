@@ -32,7 +32,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import CentralPurchaseOrderPaymentService from '../Accounting/CentralPurchaseOrderPaymentService';
-import { ACCOUNTING_TOKEN_KEY } from '../Accounting/accountingApi';
+import { ensureAccountingSession } from '../Accounting/accountingApi';
 import { centralCustomerPaymentLabel } from '../Accounting/useCentralCustomerPaymentSummaries';
 import OrderSupplierTransactionService from '../OrderSupplierTransaction/OrderSupplierTransactionService';
 import SupplierService from '../Supplier/SupplierService.service';
@@ -121,6 +121,14 @@ const canDeleteEmptyOrder = (order) =>
     && Number(order.payment_status) !== 1
     && order.status === 'PENDING';
 
+const getPaymentStatus = (order, summary, accountingError) => {
+    if (summary?.settlement_status) return summary.settlement_status.toUpperCase();
+    if (summary?.purchase_order?.status === 'partially_paid') return 'PARTIALLY_PAID';
+    if (summary?.purchase_order?.status === 'paid' || accountingError) return 'SETTLEMENT_UNVERIFIED';
+    if (summary) return 'PENDING';
+    return Number(order.payment_status) === 1 ? 'COMPLETED' : 'PENDING';
+};
+
 const ReportPurchaseOrderList = ({
     fetchReport = fetchAllPurchaseOrders,
     title = 'Purchase order report',
@@ -153,31 +161,41 @@ const ReportPurchaseOrderList = ({
     const [updatingDate, setUpdatingDate] = useState(false);
     const [error, setError] = useState('');
     const [accountingSummaries, setAccountingSummaries] = useState({});
+    const [accountingError, setAccountingError] = useState('');
+    const [appliedPaymentStatus, setAppliedPaymentStatus] = useState('');
 
     const loadAccountingSummaries = useCallback(async (orders = []) => {
         const orderIds = orders
             .map((order) => Number(order.id))
             .filter((orderId) => Number.isInteger(orderId) && orderId > 0);
 
-        if (!localStorage.getItem(ACCOUNTING_TOKEN_KEY) || orderIds.length === 0) {
+        setAccountingError('');
+        if (orderIds.length === 0) {
             setAccountingSummaries({});
             return;
         }
 
         try {
+            const token = await ensureAccountingSession();
+            if (!token) throw new Error('Sign in to load Central Accounting payments.');
             setAccountingSummaries(
-                await CentralPurchaseOrderPaymentService.summaries([...new Set(orderIds)])
+                await CentralPurchaseOrderPaymentService.summaries(orderIds)
             );
         } catch (accountingError) {
             setAccountingSummaries({});
-            console.log('Unable to load Central Accounting purchase-order payments', accountingError);
+            setAccountingError(accountingError.response?.data?.message || accountingError.message || 'Unable to verify PO settlement with Central Accounting.');
         }
     }, []);
 
     const loadReport = useCallback((dateFilters) => {
         setLoading(true);
         setError('');
-        return fetchReport(dateFilters)
+        const requestFilters = { ...dateFilters };
+        const paymentStatus = requestFilters.payment_status;
+        const isSettlementFilter = ['PENDING', 'PARTIALLY_PAID', 'PAYMENT_RECORDED', 'COMPLETED'].includes(paymentStatus);
+        if (isSettlementFilter) delete requestFilters.payment_status;
+        setAppliedPaymentStatus(isSettlementFilter ? paymentStatus : '');
+        return fetchReport(Object.keys(requestFilters).length ? requestFilters : undefined)
             .then(async (response) => {
                 const nextReport = response.data || emptyReport;
                 setReport(nextReport);
@@ -229,7 +247,10 @@ const ReportPurchaseOrderList = ({
         }).format(date);
     };
 
-    const rows = Array.isArray(report.data) ? report.data : [];
+    const rows = useMemo(() => (Array.isArray(report.data) ? report.data : [])
+        .filter(order => !appliedPaymentStatus ||
+            getPaymentStatus(order, accountingSummaries[String(order.id)], accountingError) === appliedPaymentStatus),
+    [report.data, appliedPaymentStatus, accountingSummaries, accountingError]);
     const visibleRows = useMemo(() => {
         const term = search.trim().toLowerCase();
         if (!term) return rows;
@@ -246,11 +267,16 @@ const ReportPurchaseOrderList = ({
         );
     }, [rows, search]);
 
-    const totalPaid = Number(report.total_paid?.total_paid || 0);
-    const totalBalance = Number(report.total_balance?.total_balance || 0);
     const totalOrders = rows.length;
-    const reportTotal = Number(report.total_sales || 0)
-        || rows.reduce((sum, row) => sum + Number(row.total_transaction_price || 0), 0);
+    const reportTotal = rows.reduce((sum, row) => sum + Number(row.total_transaction_price || 0), 0);
+    const totalRecorded = rows.reduce((sum, order) => {
+        const summary = accountingSummaries[String(order.id)];
+        if (summary) return sum + Number(summary.total_payment || 0);
+        if (Number(order.payment_status) === 1) return sum + Number(order.total_transaction_price || 0);
+        const legacyPayments = Array.isArray(order.mode_of_payment) ? order.mode_of_payment : [];
+        return sum + legacyPayments.reduce((total, payment) => total + Number(payment.amount || 0), 0);
+    }, 0);
+    const totalBalance = Math.max(0, reportTotal - totalRecorded);
     const selectedDateLabel = filters.dateField === 'updated_at' ? 'Received date' : 'Order date';
 
     const applyFilters = () => {
@@ -438,7 +464,8 @@ const ReportPurchaseOrderList = ({
                             label="Payment status"
                             className={`po-report-status-filter payment ${filters.payment_status === ''
                                 ? 'all'
-                                : Number(filters.payment_status) === 1 ? 'completed' : 'pending'}`}
+                                : filters.payment_status === 'PAYMENT_RECORDED' ? 'payment-recorded'
+                                    : filters.payment_status === 'COMPLETED' ? 'completed' : 'pending'}`}
                             value={filters.payment_status}
                             onChange={(event) => setFilters({ ...filters, payment_status: event.target.value })}
                             helperText={fixedPaymentStatus !== undefined ? 'Fixed for this report' : 'Optional'}
@@ -448,10 +475,12 @@ const ReportPurchaseOrderList = ({
                             <MenuItem className="po-report-filter-option all" value="">
                                 <FilterAltOutlinedIcon /> All payment statuses
                             </MenuItem>
-                            <MenuItem className="po-report-filter-option pending" value={0}>
+                            <MenuItem className="po-report-filter-option pending" value={fixedPaymentStatus === 0 ? 0 : 'PENDING'}>
                                 <PendingActionsRoundedIcon /> Pending
                             </MenuItem>
-                            <MenuItem className="po-report-filter-option completed" value={1}>
+                            <MenuItem className="po-report-filter-option pending" value="PARTIALLY_PAID">Partially paid</MenuItem>
+                            <MenuItem className="po-report-filter-option payment-recorded" value="PAYMENT_RECORDED">Payment recorded</MenuItem>
+                            <MenuItem className="po-report-filter-option completed" value="COMPLETED">
                                 <CheckCircleOutlineRoundedIcon /> Completed
                             </MenuItem>
                         </TextField>
@@ -502,7 +531,7 @@ const ReportPurchaseOrderList = ({
                     </article>
                     <article>
                         <span className="po-report-metric-icon paid"><PaymentsOutlinedIcon /></span>
-                        <div><small>Total paid</small><strong>{currency(totalPaid)}</strong></div>
+                        <div><small>Total recorded</small><strong>{currency(totalRecorded)}</strong></div>
                     </article>
                     <article>
                         <span className="po-report-metric-icon balance"><AccountBalanceWalletOutlinedIcon /></span>
@@ -554,9 +583,7 @@ const ReportPurchaseOrderList = ({
                                     const legacyPaymentRows = Array.isArray(order.mode_of_payment)
                                         ? order.mode_of_payment
                                         : [];
-                                    const centralSummary = legacyPaymentRows.length === 0
-                                        ? accountingSummaries[String(order.id)]
-                                        : null;
+                                    const centralSummary = accountingSummaries[String(order.id)];
                                     const centralPaymentRows = Array.isArray(centralSummary?.data)
                                         ? centralSummary.data
                                             .filter((payment) => payment.status === 'posted')
@@ -568,17 +595,8 @@ const ReportPurchaseOrderList = ({
                                                 account_number: '',
                                             })))
                                         : [];
-                                    const paymentRows = legacyPaymentRows.length > 0
-                                        ? legacyPaymentRows
-                                        : centralPaymentRows;
-                                    const centralPaymentStatus = centralSummary?.purchase_order?.status;
-                                    const paymentStatus = legacyPaymentRows.length > 0 || !centralPaymentStatus
-                                        ? (Number(order.payment_status) === 1 ? 'COMPLETED' : 'PENDING')
-                                        : centralPaymentStatus === 'paid'
-                                            ? 'COMPLETED'
-                                            : centralPaymentStatus === 'partially_paid'
-                                                ? 'PARTIALLY_PAID'
-                                                : 'PENDING';
+                                    const paymentRows = centralSummary ? centralPaymentRows : legacyPaymentRows;
+                                    const paymentStatus = getPaymentStatus(order, centralSummary, accountingError);
                                     const canDelete = canDeleteOrder(order);
                                     const deliveryCompleted = String(order.status).toUpperCase() === 'COMPLETED';
                                     const supplierProcessingAge =
