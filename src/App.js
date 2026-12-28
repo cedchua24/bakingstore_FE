@@ -24,6 +24,7 @@ import CreditCardDueSettings from "./components/Settings/CreditCardDueSettings";
 import DatabaseExport from "./components/Settings/DatabaseExport";
 import AccountingPortal from "./components/Accounting/AccountingPortal";
 import RefundTransactionList from "./components/Accounting/RefundTransactionList";
+import LalamoveList from "./components/Accounting/LalamoveList";
 
 import ProductListV2 from "./components/Product/ProductListV2";
 import ProductListDisabled from "./components/Product/ProductListDisabled";
@@ -433,6 +434,7 @@ const App = () => {
           <Route path="/settings/database-export" element={<DatabaseExport />} />
           <Route path="/accounting" element={<AccountingPortal />} />
           <Route path="/accounting/refunds" element={<RefundTransactionList />} />
+          <Route path="/accounting/lalamove" element={<LalamoveList />} />
 
           <Route path="/addProduct" element={<AddProduct />} />
           <Route path="/productList" element={<ProductList />} />

@@ -770,6 +770,14 @@ const FinalizeShopOrder = () => {
 
     const currentOrderType = shopOrderTransaction.checker !== 0 ? 'Inter Branch Order' : 'Online Order';
     const isOnlineOrder = shopOrderTransaction.checker === 0;
+    const postedRefunds = (modeOfPaymentDTO.refunds || []).filter(refund => refund.status === 'posted');
+    const paymentIds = new Set(modeOfPaymentDTO.data.map(payment => String(payment.id)));
+    const refundsWithoutPayment = postedRefunds.filter(refund => !paymentIds.has(String(refund.original_payment_id)));
+    const netPaid = Number(modeOfPaymentDTO.total_payment || 0);
+    const totalRefunded = Number(modeOfPaymentDTO.total_refunded
+        ?? postedRefunds.reduce((total, refund) => total + Number(refund.amount || 0), 0));
+    const totalReceived = Number(modeOfPaymentDTO.total_received ?? (netPaid + totalRefunded));
+    const hasRefunds = totalRefunded > 0;
     const hasBalance = Number(modeOfPaymentDTO.balance || 0) !== 0;
     const canFinalize = !isOnlineOrder || !hasBalance;
     const enteredPaymentAmount = Math.max(0, Number(modeOfPayment.amount || 0));
@@ -844,17 +852,8 @@ const FinalizeShopOrder = () => {
         return [payment.payment_type, payment.payment_type_description].filter(Boolean).join(' - ');
     };
 
-    const branchPaymentAccounts = paymentAccountList.filter((account) => {
-        if (account.is_company_wide) return true;
-        const sourceOrder = orderShopDTO.shopOrderTransaction || {};
-        return (account.accessible_branches || []).some((branch) =>
-            (branch.legacy_source === `${CentralCustomerPaymentService.source}.shop`
-                && Number(branch.legacy_id) === Number(sourceOrder.shop_id || shopOrderTransaction.shop_id))
-            || String(branch.name || '').trim().toLowerCase() === String(shopOrderTransaction.shop_name || '').trim().toLowerCase()
-        );
-    });
-
-    const compatiblePaymentAccounts = branchPaymentAccounts.filter((account) => {
+    // Central Accounting already scopes these accounts to the configured branch.
+    const compatiblePaymentAccounts = paymentAccountList.filter((account) => {
         if (!selectedPaymentTerm) return true;
 
         const fallbackCompatibleKinds = {
@@ -1407,9 +1406,19 @@ const FinalizeShopOrder = () => {
                                 <Typography color="text.secondary">Tax estimate</Typography>
                                 <Typography sx={{ fontWeight: 600 }}>{numberFormat(invoiceTaxes || 0)}</Typography>
                             </Stack>
+                            {hasRefunds && <>
+                                <Stack direction="row" justifyContent="space-between">
+                                    <Typography color="text.secondary">Payments received</Typography>
+                                    <Typography sx={{ fontWeight: 600 }}>{numberFormat(totalReceived)}</Typography>
+                                </Stack>
+                                <Stack direction="row" justifyContent="space-between">
+                                    <Typography color="error.main">Refunded</Typography>
+                                    <Typography color="error.main" sx={{ fontWeight: 600 }}>{numberFormat(-totalRefunded)}</Typography>
+                                </Stack>
+                            </>}
                             <Stack direction="row" justifyContent="space-between">
-                                <Typography color="text.secondary">Paid</Typography>
-                                <Typography sx={{ fontWeight: 600 }}>{numberFormat(modeOfPaymentDTO.total_payment || 0)}</Typography>
+                                <Typography color="text.secondary">{hasRefunds ? 'Net paid' : 'Paid'}</Typography>
+                                <Typography sx={{ fontWeight: 600 }}>{numberFormat(netPaid)}</Typography>
                             </Stack>
                             <Divider />
                             <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -1609,20 +1618,26 @@ const FinalizeShopOrder = () => {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {modeOfPaymentDTO.data.length === 0 ? (
+                                        {modeOfPaymentDTO.data.length === 0 && postedRefunds.length === 0 && (
                                             <TableRow>
                                                 <TableCell colSpan={4} align="center" sx={{ py: 5 }}>
                                                     <Typography sx={{ fontWeight: 600 }}>No payments added yet</Typography>
                                                     <Typography variant="body2" color="text.secondary">Add a payment above to clear this order.</Typography>
                                                 </TableCell>
                                             </TableRow>
-                                        ) : modeOfPaymentDTO.data.map((row) => (
+                                        )}
+                                        {modeOfPaymentDTO.data.map((row) => (
                                             <TableRow key={row.id} hover sx={{ opacity: row.status === 'voided' ? 0.55 : 1 }}>
                                                 <TableCell>
                                                     <Typography sx={{ fontWeight: 600 }}>{paymentHistoryLabel(row)}</Typography>
                                                     {(row.excess_allocations || []).map((allocation) => (
                                                         <Typography key={allocation.id} variant="caption" display="block" color="warning.main">
                                                             {numberFormat(allocation.amount)} · {allocation.provider_name ? `${allocation.provider_name} ` : ''}{String(allocation.purpose || '').replaceAll('_', ' ')}
+                                                        </Typography>
+                                                    ))}
+                                                    {postedRefunds.filter(refund => String(refund.original_payment_id) === String(row.id)).map(refund => (
+                                                        <Typography key={refund.id} variant="caption" display="block" color="error.main">
+                                                            {numberFormat(refund.amount)} · Refunded{refund.refund_date ? ` · ${formatPaymentDate(refund.refund_date)}` : ''}
                                                         </Typography>
                                                     ))}
                                                 </TableCell>
@@ -1643,9 +1658,19 @@ const FinalizeShopOrder = () => {
                                                 </TableCell>
                                             </TableRow>
                                         ))}
+                                        {refundsWithoutPayment.map(refund => (
+                                            <TableRow key={`refund-${refund.id}`}>
+                                                <TableCell sx={{ color: 'error.main' }}>Refunded{refund.number ? ` · ${refund.number}` : ''}</TableCell>
+                                                <TableCell align="right" sx={{ color: 'error.main', fontWeight: 700 }}>
+                                                    {numberFormat(-Number(refund.amount))}
+                                                </TableCell>
+                                                <TableCell align="right">{formatPaymentDate(refund.refund_date)}</TableCell>
+                                                <TableCell />
+                                            </TableRow>
+                                        ))}
                                         <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                                            <TableCell sx={{ fontWeight: 800 }}>Total Paid</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 800 }}>{numberFormat(modeOfPaymentDTO.total_payment || 0)}</TableCell>
+                                            <TableCell sx={{ fontWeight: 800 }}>{hasRefunds ? 'Net Paid' : 'Total Paid'}</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 800 }}>{numberFormat(netPaid)}</TableCell>
                                             <TableCell colSpan={2} />
                                         </TableRow>
                                     </TableBody>

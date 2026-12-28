@@ -66,14 +66,12 @@ import CardTravelIcon from '@mui/icons-material/CardTravel';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import PriceCheckIcon from '@mui/icons-material/PriceCheck';
-import CreditCardIcon from '@mui/icons-material/CreditCard';
 import PaymentIcon from '@mui/icons-material/Payment';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import PaletteRoundedIcon from '@mui/icons-material/PaletteRounded';
 import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
 import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
-import CreditScoreIcon from '@mui/icons-material/CreditScore';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import PersonIcon from '@mui/icons-material/Person';
@@ -259,21 +257,6 @@ export default function PersistentDrawerLeft() {
     const [open9, setOpen9] = React.useState(false);
     const handleClick9 = () => {
         setOpen9(!open9);
-    };
-
-    const [open10, setOpen10] = React.useState(false);
-    const handleClick10 = () => {
-        setOpen10(!open10);
-    };
-
-    const [open11, setOpen11] = React.useState(false);
-    const handleClick11 = () => {
-        setOpen11(!open11);
-    };
-
-    const [open12, setOpen12] = React.useState(false);
-    const handleClick12 = () => {
-        setOpen12(!open12);
     };
 
     const [open13, setOpen13] = React.useState(false);
@@ -595,6 +578,11 @@ export default function PersistentDrawerLeft() {
             "name": "Refunds",
             "url": "/accounting/refunds",
             "icon": <MoneyOffIcon />
+        },
+        {
+            "name": "Lalamove List",
+            "url": "/accounting/lalamove",
+            "icon": <LocalShippingIcon />
         }
     ]);
 
@@ -607,61 +595,6 @@ export default function PersistentDrawerLeft() {
         {
             "name": "Online Payment List",
             "url": "/viewPaymentTermTransaction/2",
-            "icon": <ListIcon />
-        }
-    ]);
-
-    const [creditCard, setCreditCard] = useState([
-        {
-            "name": "Credit Card Payment List",
-            "url": "/creditCardPaymentList",
-            "icon": <ListIcon />
-        },
-        {
-            "name": "Upcoming Credit Card Due List",
-            "url": "/viewCreditCardDueList",
-            "icon": <ListIcon />
-        },
-        {
-            "name": "Paid Credit Card List",
-            "url": "/viewPaidCreditCardDueList",
-            "icon": <ListIcon />
-        }
-    ]);
-
-    const [cheque, setCheque] = useState([
-        {
-            "name": "Cheque Bank List",
-            "url": "/chequePaymentList",
-            "icon": <ListIcon />
-        },
-        {
-            "name": "Upcoming Cheque Payment Due List",
-            "url": "/viewChequeDueList",
-            "icon": <ListIcon />
-        },
-        {
-            "name": "Paid Cheque Payment Due List",
-            "url": "/viewPaidChequeDueList",
-            "icon": <ListIcon />
-        }
-    ]);
-
-    const [loan, setLoan] = useState([
-        {
-            "name": "Add Loan",
-            "url": "/addInstallment",
-            "icon": <AddIcon />
-        },
-        {
-            "name": "Loan List",
-            "url": "/loanList",
-            "icon": <ListIcon />
-        },
-
-        {
-            "name": "Upcoming Loan Due Date",
-            "url": "/upcomingLoanList",
             "icon": <ListIcon />
         }
     ]);
@@ -1927,90 +1860,6 @@ export default function PersistentDrawerLeft() {
                     <Collapse in={open9} timeout="auto" unmountOnExit>
                         <List component="div" disablePadding>
                             {paymentTypeList.map((nav, index) => (
-                                <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
-                                    <ListItemButton sx={{ pl: 6 }}>
-                                        <ListItemIcon>
-                                            {nav.icon}
-                                        </ListItemIcon>
-                                        <ListItemText primary={nav.name} sx={{ color: "black" }} />
-                                    </ListItemButton>
-                                </ListItem>
-                            ))}
-                        </List>
-                    </Collapse>
-                </List>
-
-                <List
-                    sx={{ width: '100%', maxWidth: 3100, bgcolor: 'background.paper' }}
-                    component="nav"
-                    aria-labelledby="nested-list-subheader"
-                >
-                    <ListItemButton onClick={handleClick10}>
-                        <ListItemIcon>
-                            <CreditCardIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText primary="Credit Card" />
-                        {open10 ? <ExpandLess /> : <ExpandMore />}
-                    </ListItemButton>
-                    <Collapse in={open10} timeout="auto" unmountOnExit>
-                        <List component="div" disablePadding>
-                            {creditCard.map((nav, index) => (
-                                <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
-                                    <ListItemButton sx={{ pl: 6 }}>
-                                        <ListItemIcon>
-                                            {nav.icon}
-                                        </ListItemIcon>
-                                        <ListItemText primary={nav.name} sx={{ color: "black" }} />
-                                    </ListItemButton>
-                                </ListItem>
-                            ))}
-                        </List>
-                    </Collapse>
-                </List>
-
-                <List
-                    sx={{ width: '100%', maxWidth: 3100, bgcolor: 'background.paper' }}
-                    component="nav"
-                    aria-labelledby="nested-list-subheader"
-                >
-                    <ListItemButton onClick={handleClick11}>
-                        <ListItemIcon>
-                            <ReceiptIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText primary="Cheque" />
-                        {open11 ? <ExpandLess /> : <ExpandMore />}
-                    </ListItemButton>
-                    <Collapse in={open11} timeout="auto" unmountOnExit>
-                        <List component="div" disablePadding>
-                            {cheque.map((nav, index) => (
-                                <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
-                                    <ListItemButton sx={{ pl: 6 }}>
-                                        <ListItemIcon>
-                                            {nav.icon}
-                                        </ListItemIcon>
-                                        <ListItemText primary={nav.name} sx={{ color: "black" }} />
-                                    </ListItemButton>
-                                </ListItem>
-                            ))}
-                        </List>
-                    </Collapse>
-                </List>
-
-                <List
-                    sx={{ width: '100%', maxWidth: 3100, bgcolor: 'background.paper' }}
-                    component="nav"
-                    aria-labelledby="nested-list-subheader"
-                >
-                    <ListItemButton onClick={handleClick12}>
-                        <ListItemIcon>
-                            <CreditScoreIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText primary="Loan" />
-                        {open12 ? <ExpandLess /> : <ExpandMore />}
-                    </ListItemButton>
-                    <Collapse in={open12} timeout="auto" unmountOnExit>
-                        <List component="div" disablePadding>
-                            {loan.map((nav, index) => (
                                 <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
                                     <ListItemButton sx={{ pl: 6 }}>
                                         <ListItemIcon>
