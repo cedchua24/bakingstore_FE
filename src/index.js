@@ -45,6 +45,11 @@ if (appConfig.branchDisplayName) {
   document.title = appConfig.branchDisplayName;
 }
 
+const branchFavicon = document.getElementById("branch-favicon");
+if (branchFavicon && appConfig.accountingSource === "bakingstore-branch-2") {
+  branchFavicon.href = `${process.env.PUBLIC_URL}/mdr-caloocan-red.png`;
+}
+
 const root = createRoot(document.getElementById("root"));
 root.render(
   <BrowserRouter>
