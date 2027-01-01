@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ShopService from "../Shop/ShopService";
 import useActiveShopColor from "../Shop/useActiveShopColor";
+import appConfig from "../../config/appConfig";
 import "./UserLoginNav.css";
 
 const UserLoginNav = () => {
     const location = useLocation();
-    const [shopName, setShopName] = useState("MDR Baking Supplies");
+    const [shopName, setShopName] = useState(appConfig.branchDisplayName);
     const shopColor = useActiveShopColor();
 
     useEffect(() => {

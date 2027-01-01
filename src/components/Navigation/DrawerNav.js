@@ -87,8 +87,8 @@ import ChecklistIcon from '@mui/icons-material/Checklist';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import moment from "moment";
 import ShopService from "../Shop/ShopService";
-import { normalizeShopColor } from "../Shop/shopBranding";
-import { fetchLocalEnvironmentColor } from "../Shop/databaseEnvironment";
+import useActiveShopColor from "../Shop/useActiveShopColor";
+import appConfig from "../../config/appConfig";
 import "./DrawerNav.css";
 
 import { pink } from '@mui/material/colors';
@@ -163,48 +163,22 @@ export default function PersistentDrawerLeft() {
 
     const navigate = useNavigate();
     const [open, setOpen] = React.useState(false);
-    const [shopBrand, setShopBrand] = useState({
-        name: "MDR Baking Supplies",
-        color: "#35221c",
-    });
+    const [shopName, setShopName] = useState(appConfig.branchDisplayName);
+    const shopColor = useActiveShopColor();
 
     useEffect(() => {
-        const loadShopBrand = async () => {
-            let environmentColor = null;
-
-            try {
-                environmentColor = await fetchLocalEnvironmentColor();
-                if (environmentColor) {
-                    setShopBrand((current) => ({ ...current, color: environmentColor }));
+        let active = true;
+        ShopService.fetchShopActive()
+            .then(({ data }) => {
+                const shops = data?.data || data;
+                const shop = Array.isArray(shops) ? shops[0] : shops;
+                if (active && shop?.shop_name) {
+                    setShopName(shop.shop_name);
                 }
-            } catch (error) {
-                console.error("Unable to load the database environment.", error);
-            }
+            })
+            .catch((error) => console.error("Unable to load the active shop name.", error));
 
-            try {
-                const response = await ShopService.fetchShopActive();
-                const payload = response.data?.data || response.data;
-                const activeShop = Array.isArray(payload) ? payload[0] : payload;
-                const nextBrand = {};
-
-                if (activeShop?.shop_name) {
-                    nextBrand.name = activeShop.shop_name;
-                }
-
-                const color = environmentColor ? null : normalizeShopColor(activeShop?.color);
-                if (color) {
-                    nextBrand.color = color;
-                }
-
-                if (Object.keys(nextBrand).length > 0) {
-                    setShopBrand((current) => ({ ...current, ...nextBrand }));
-                }
-            } catch (error) {
-                console.error("Unable to load the active shop branding.", error);
-            }
-        };
-
-        loadShopBrand();
+        return () => { active = false; };
     }, []);
 
     const [open1, setOpen1] = React.useState(false);
@@ -1232,7 +1206,7 @@ export default function PersistentDrawerLeft() {
                 position="fixed"
                 open={open}
                 className="drawer-topbar"
-                style={{ "--shop-color": shopBrand.color }}
+                style={{ "--shop-color": shopColor }}
             >
                 <Toolbar className="drawer-toolbar">
 
@@ -1257,7 +1231,7 @@ export default function PersistentDrawerLeft() {
                             <img src="/mdr_nav_logo.png" alt="MDR" />
                         </span>
                         <span className="drawer-brand-copy">
-                            <strong>{shopBrand.name}</strong>
+                            <strong>{shopName}</strong>
                             <small>Operations System</small>
                         </span>
                     </div>
@@ -1352,7 +1326,7 @@ export default function PersistentDrawerLeft() {
                             PaperProps={{
                                 className: 'drawer-account-menu',
                                 elevation: 0,
-                                style: { '--shop-color': shopBrand.color },
+                                style: { '--shop-color': shopColor },
                             }}
                         >
                             <div className="drawer-account-menu-header">
@@ -1409,7 +1383,7 @@ export default function PersistentDrawerLeft() {
             </AppBar>
             <Drawer
                 className="operations-drawer"
-                style={{ "--shop-color": shopBrand.color }}
+                style={{ "--shop-color": shopColor }}
                 sx={{
                     width: drawerWidth,
                     flexShrink: 0,
@@ -1424,7 +1398,7 @@ export default function PersistentDrawerLeft() {
             >
                 <DrawerHeader
                     className="drawer-panel-header"
-                    style={{ "--shop-color": shopBrand.color }}
+                    style={{ "--shop-color": shopColor }}
                 >
                     <div className="drawer-panel-brand">
                         <span className="drawer-panel-brand-mark">

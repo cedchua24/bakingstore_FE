@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import appConfig from "../../config/appConfig";
 import ShopService from "./ShopService";
 import { normalizeShopColor } from "./shopBranding";
 import {
@@ -7,17 +8,26 @@ import {
     fetchLocalEnvironmentColor,
 } from "./databaseEnvironment";
 
+const branchColors = {
+    "bakingstore-branch-1": "#245c7c",
+    "bakingstore-branch-2": "#24307c",
+};
+
 const useActiveShopColor = () => {
     const [shopColor, setShopColor] = useState(
-        () => normalizeShopColor(localStorage.getItem(ACTIVE_SHOP_COLOR_KEY), DEFAULT_SHOP_COLOR)
+        () => normalizeShopColor(
+            localStorage.getItem(ACTIVE_SHOP_COLOR_KEY),
+            branchColors[appConfig.accountingSource] || DEFAULT_SHOP_COLOR
+        )
     );
 
     useEffect(() => {
+        let active = true;
         const loadColor = async () => {
             try {
                 const environmentColor = await fetchLocalEnvironmentColor();
                 if (environmentColor) {
-                    setShopColor(environmentColor);
+                    if (active) setShopColor(environmentColor);
                     return;
                 }
             } catch (error) {
@@ -30,7 +40,7 @@ const useActiveShopColor = () => {
                 const activeShop = Array.isArray(payload) ? payload[0] : payload;
                 const color = normalizeShopColor(activeShop?.color);
 
-                if (color) {
+                if (active && color) {
                     localStorage.setItem(ACTIVE_SHOP_COLOR_KEY, color);
                     setShopColor(color);
                 }
@@ -40,6 +50,7 @@ const useActiveShopColor = () => {
         };
 
         loadColor();
+        return () => { active = false; };
     }, []);
 
     return shopColor;
