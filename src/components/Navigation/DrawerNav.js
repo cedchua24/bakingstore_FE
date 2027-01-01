@@ -66,7 +66,6 @@ import CardTravelIcon from '@mui/icons-material/CardTravel';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import PriceCheckIcon from '@mui/icons-material/PriceCheck';
-import PaymentIcon from '@mui/icons-material/Payment';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import PaletteRoundedIcon from '@mui/icons-material/PaletteRounded';
 import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
@@ -227,11 +226,6 @@ export default function PersistentDrawerLeft() {
     };
 
     const [openAccounting, setOpenAccounting] = React.useState(false);
-
-    const [open9, setOpen9] = React.useState(false);
-    const handleClick9 = () => {
-        setOpen9(!open9);
-    };
 
     const [open13, setOpen13] = React.useState(false);
     const handleClick13 = () => {
@@ -557,19 +551,6 @@ export default function PersistentDrawerLeft() {
             "name": "Lalamove List",
             "url": "/accounting/lalamove",
             "icon": <LocalShippingIcon />
-        }
-    ]);
-
-    const [paymentTypeList, setPaymentTypeList] = useState([
-        {
-            "name": "Payment Type List",
-            "url": "/paymentTermTransaction",
-            "icon": <ListIcon />
-        },
-        {
-            "name": "Online Payment List",
-            "url": "/viewPaymentTermTransaction/2",
-            "icon": <ListIcon />
         }
     ]);
 
@@ -1010,11 +991,6 @@ export default function PersistentDrawerLeft() {
     ]);
 
     const [settingList, setSettingsList] = useState([
-        {
-            "name": "Credit Card Due",
-            "url": "/settings/creditCardDueSettings",
-            "icon": <AddIcon />
-        },
         {
             "name": "Export Database",
             "url": "/settings/database-export",
@@ -1811,34 +1787,6 @@ export default function PersistentDrawerLeft() {
                                 <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
                                     <ListItemButton sx={{ pl: 6 }}>
                                         <ListItemIcon>{nav.icon}</ListItemIcon>
-                                        <ListItemText primary={nav.name} sx={{ color: "black" }} />
-                                    </ListItemButton>
-                                </ListItem>
-                            ))}
-                        </List>
-                    </Collapse>
-                </List>
-
-                <List
-                    sx={{ width: '100%', maxWidth: 390, bgcolor: 'background.paper' }}
-                    component="nav"
-                    aria-labelledby="nested-list-subheader"
-                >
-                    <ListItemButton onClick={handleClick9}>
-                        <ListItemIcon>
-                            <PaymentIcon color="primary" />
-                        </ListItemIcon>
-                        <ListItemText primary="Online Payment" />
-                        {open9 ? <ExpandLess /> : <ExpandMore />}
-                    </ListItemButton>
-                    <Collapse in={open9} timeout="auto" unmountOnExit>
-                        <List component="div" disablePadding>
-                            {paymentTypeList.map((nav, index) => (
-                                <ListItem key={nav.name} component={Link} href={nav.url} disablePadding>
-                                    <ListItemButton sx={{ pl: 6 }}>
-                                        <ListItemIcon>
-                                            {nav.icon}
-                                        </ListItemIcon>
                                         <ListItemText primary={nav.name} sx={{ color: "black" }} />
                                     </ListItemButton>
                                 </ListItem>

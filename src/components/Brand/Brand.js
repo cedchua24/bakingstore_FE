@@ -1,61 +1,80 @@
-import React, { useState, useEffect } from "react";
-import BrandServiceService from "./BrandService.service";
+import React, { useCallback, useEffect, useState } from "react";
+import LocalOfferOutlined from "@mui/icons-material/LocalOfferOutlined";
+import CatalogDeleteDialog from "../Catalog/CatalogDeleteDialog";
+import BrandService from "./BrandService.service";
 import BrandList from "./BrandList";
 import AddBrand from "./AddBrand";
+import "../Catalog/Catalog.css";
+import "./Brand.css";
 
-const Brand = () => {
+export default function Brand({ showAdd = true }) {
+    const [brands, setBrands] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [selectedBrand, setSelectedBrand] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
 
-    useEffect(() => {
-        fetchBrandList();
+    const loadBrands = useCallback(async () => {
+        setLoading(true);
+        setLoadError(false);
+
+        try {
+            const { data } = await BrandService.getAll();
+            setBrands(data);
+        } catch {
+            setLoadError(true);
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
-    const [brandList, setBrandList] = useState([]);
+    useEffect(() => {
+        loadBrands();
+    }, [loadBrands]);
 
-    const saveBrandDataHandler = (brand) => {
-        setBrandList([...brandList, brand]);
-    }
+    const closeDeleteDialog = () => {
+        setSelectedBrand(null);
+        setDeleteError("");
+    };
 
+    const deleteBrand = async () => {
+        setDeleting(true);
+        setDeleteError("");
 
-    const fetchBrandList = () => {
-        BrandServiceService.getAll()
-            .then(response => {
-                setBrandList(response.data);
-            })
-            .catch(e => {
-                console.log("error", e)
-            });
-    }
-
-    const deleteBrand = (id, e) => {
-
-        const index = brandList.findIndex(brand => brand.id === id);
-        const newBrand = [...brandList];
-        newBrand.splice(index, 1);
-
-        BrandServiceService.delete(id)
-            .then(response => {
-                setBrandList(newBrand);
-            })
-            .catch(e => {
-                console.log('error', e);
-            });
-    }
-
-
+        try {
+            await BrandService.delete(selectedBrand.id);
+            setBrands(current => current.filter(brand => brand.id !== selectedBrand.id));
+            closeDeleteDialog();
+        } catch {
+            setDeleteError("Could not delete the brand. Please try again.");
+        } finally {
+            setDeleting(false);
+        }
+    };
 
     return (
-        <div>
+        <main className="catalog-page brand-page">
+            <header className="catalog-heading">
+                <span className="catalog-heading-icon"><LocalOfferOutlined aria-hidden="true" /></span>
+                <h1>Brands</h1>
+            </header>
 
-            <AddBrand
-                onSaveBrandData={saveBrandDataHandler}
-            />
+            {showAdd && (
+                <AddBrand loading={loading} onSave={brand => setBrands(current => [...current, brand])} />
+            )}
+            <BrandList brands={brands} loading={loading} loadError={loadError} onRetry={loadBrands} onDelete={setSelectedBrand} />
 
-            <BrandList
-                brandList={brandList}
-                deleteBrand={deleteBrand}
-            />
-        </div>
-    )
+            {selectedBrand && (
+                <CatalogDeleteDialog
+                    recordType="brand"
+                    recordName={selectedBrand.brand_name || `brand ${selectedBrand.id}`}
+                    deleting={deleting}
+                    error={deleteError}
+                    onCancel={closeDeleteDialog}
+                    onConfirm={deleteBrand}
+                />
+            )}
+        </main>
+    );
 }
-
-export default Brand

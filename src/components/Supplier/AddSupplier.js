@@ -1,88 +1,64 @@
 import React, { useState } from "react";
-import { Button, Form, Alert } from 'react-bootstrap';
-import SupplierServiceService from "./SupplierService.service";
+import { Alert, Form } from "react-bootstrap";
+import AddRounded from "@mui/icons-material/AddRounded";
+import SupplierService from "./SupplierService.service";
+import SupplierFields from "./SupplierFields";
 
-const AddSupplier = (props) => {
+const emptySupplier = {
+    id: 0,
+    supplier_name: "",
+    address: "",
+    contact_number: "",
+    email: "",
+    created_at: "",
+    updated_at: "",
+};
 
-    const [supplier, setSupplier] = useState({
-        id: 0,
-        supplier_name: '',
-        address: '',
-        contact_number: '',
-        email: '',
-        created_at: '',
-        updated_at: ''
-    });
+export default function AddSupplier({ onSaveSupplierData, loading }) {
+    const [supplier, setSupplier] = useState(emptySupplier);
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState(null);
 
-    const [message, setMessage] = useState(false);
+    const changeInput = ({ target: { name, value } }) => {
+        setSupplier(current => ({ ...current, [name]: value }));
+    };
 
-    const onChangeInput = (e) => {
-        e.persist();
-        setSupplier({ ...supplier, [e.target.name]: e.target.value });
-    }
+    const saveSupplier = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        setNotice(null);
 
-    const saveSupplier = () => {
-        SupplierServiceService.sanctum().then(response => {
-            SupplierServiceService.create(supplier)
-                .then(response => {
-                    props.onSaveSupplierData(response.data);
-                    setMessage(true);
-                    setSupplier({
-                        supplier_name: '',
-                        brand_name: '',
-                        address: '',
-                        contact_number: '',
-                        email: ''
-                    });
-                })
-                .catch(e => {
-                    console.log(e);
-                });
-        });
-    }
+        try {
+            await SupplierService.sanctum();
+            const { data } = await SupplierService.create(supplier);
+            onSaveSupplierData(data);
+            setSupplier(emptySupplier);
+            setNotice({ variant: "success", text: "Supplier added." });
+        } catch (error) {
+            setNotice({
+                variant: "danger",
+                text: error.response?.data?.message || "Could not add the supplier. Please try again.",
+            });
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
-        <div>
-            {message &&
-                <Alert variant="success" dismissible>
-                    <Alert.Heading>Successfully Added!</Alert.Heading>
-                    <p>
-                        Change this and that and try again. Duis mollis, est non commodo
-                        luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit.
-                        Cras mattis consectetur purus sit amet fermentum.
-                    </p>
+        <section className="catalog-panel catalog-add" aria-labelledby="catalog-add-title">
+            <h2 id="catalog-add-title">Add a supplier</h2>
+            {notice && (
+                <Alert variant={notice.variant} dismissible onClose={() => setNotice(null)}>
+                    {notice.text}
                 </Alert>
-            }
-
-            <Form>
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Supplier Name</Form.Label>
-                    <Form.Control type="text" value={supplier.supplier_name} name="supplier_name" placeholder="Enter Supplier" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Address</Form.Label>
-                    <Form.Control type="text" value={supplier.address} name="address" placeholder="Enter Address" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Contact Number</Form.Label>
-                    <Form.Control type="text" value={supplier.contact_number} name="contact_number" placeholder="Enter Contact Number" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Email</Form.Label>
-                    <Form.Control type="email" value={supplier.email} name="email" placeholder="Enter Email" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Button variant="primary" onClick={saveSupplier}>
-                    Submit
-                </Button>
+            )}
+            <Form noValidate onSubmit={saveSupplier} className="catalog-add-form">
+                <SupplierFields supplier={supplier} onChange={changeInput} idPrefix="catalog-add" disabled={saving} />
+                <button type="submit" className="catalog-button catalog-button-primary" disabled={saving || loading}>
+                    <AddRounded fontSize="small" />
+                    {saving ? "Adding…" : "Add supplier"}
+                </button>
             </Form>
-            <br></br>
-
-        </div>
-    )
+        </section>
+    );
 }
-
-export default AddSupplier

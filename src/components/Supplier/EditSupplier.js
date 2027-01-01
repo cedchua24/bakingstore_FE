@@ -1,97 +1,73 @@
-import React, { useState, useEffect } from "react";
-import { useParams } from 'react-router-dom';
-import { Button, Form, Alert } from 'react-bootstrap';
-import SupplierServiceService from "./SupplierService.service";
-const EditSupplier = () => {
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { Alert, Form } from "react-bootstrap";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import SupplierService from "./SupplierService.service";
+import SupplierFields from "./SupplierFields";
+import "../Catalog/Catalog.css";
 
-
+export default function EditSupplier() {
     const { id } = useParams();
+    const { state } = useLocation();
+    const directoryPath = state?.from === "/supplierListV2" ? "/supplierListV2" : "/supplier";
+    const [supplier, setSupplier] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState(null);
 
     useEffect(() => {
-        fetchSupplier(id);
-    }, []);
+        let active = true;
+        setSupplier(null);
+        setNotice(null);
 
-    const [supplier, setSupplier] = useState({
-        id: 0,
-        supplier_name: '',
-        address: '',
-        contact_number: '',
-        email: '',
-        created_at: '',
-        updated_at: ''
-    });
+        SupplierService.get(id).then(({ data }) => {
+            if (active) setSupplier(data);
+        }).catch(() => {
+            if (active) setNotice({ variant: "danger", text: "Could not load this supplier." });
+        });
 
-    const [message, setMessage] = useState(false);
+        return () => { active = false; };
+    }, [id]);
 
-    // const onChangeBrand = (e) => {
-    //     setBrand({ ...brand, brand_name: e.target.value });
-    // }
+    const changeInput = ({ target: { name, value } }) => {
+        setSupplier(current => ({ ...current, [name]: value }));
+    };
 
-    const onChangeInput = (e) => {
-        e.persist();
-        setSupplier({ ...supplier, [e.target.name]: e.target.value });
-    }
+    const saveSupplier = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        setNotice(null);
 
-    const saveSupplier = () => {
-        SupplierServiceService.update(supplier.id, supplier)
-            .then(response => {
-                setSupplier(response.data);
-                setMessage(true);
-            })
-            .catch(e => {
-                console.log(e);
+        try {
+            const { data } = await SupplierService.update(supplier.id, supplier);
+            setSupplier(data);
+            setNotice({ variant: "success", text: "Supplier updated." });
+        } catch (error) {
+            setNotice({
+                variant: "danger",
+                text: error.response?.data?.message || "Could not update the supplier. Please try again.",
             });
-    }
-
-    const fetchSupplier = (id) => {
-        SupplierServiceService.get(id)
-            .then(response => {
-                setSupplier(response.data);
-            })
-            .catch(e => {
-                console.log("error", e)
-            });
-    }
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
-        <div>
-            {message &&
-                <Alert variant="success" dismissible>
-                    <Alert.Heading>Successfully Updated!</Alert.Heading>
-                    <p>
-                        Change this and that and try again. Duis mollis, est non commodo
-                        luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit.
-                        Cras mattis consectetur purus sit amet fermentum.
-                    </p>
-                </Alert>
-            }
-            <Form>
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Supplier Name</Form.Label>
-                    <Form.Control type="text" value={supplier.supplier_name} name="supplier_name" placeholder="Enter Supplier" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Address</Form.Label>
-                    <Form.Control type="text" value={supplier.address} name="address" placeholder="Enter Address" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Contact Number</Form.Label>
-                    <Form.Control type="text" value={supplier.contact_number} name="contact_number" placeholder="Enter Contact Number" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Email</Form.Label>
-                    <Form.Control type="email" value={supplier.email} name="email" placeholder="Enter Email" onChange={onChangeInput} />
-                </Form.Group>
-
-                <Button variant="primary" onClick={saveSupplier}>
-                    Submit
-                </Button>
-            </Form>
-        </div>
-    )
+        <main className="catalog-page catalog-edit">
+            <Link className="catalog-back" to={directoryPath}><ArrowBackRounded fontSize="small" /> Suppliers</Link>
+            <section className="catalog-panel" aria-labelledby="catalog-edit-title">
+                <h1 id="catalog-edit-title">Edit supplier</h1>
+                {notice && <Alert variant={notice.variant}>{notice.text}</Alert>}
+                {supplier ? (
+                    <Form noValidate onSubmit={saveSupplier}>
+                        <SupplierFields supplier={supplier} onChange={changeInput} idPrefix="catalog-edit" disabled={saving} />
+                        <div className="catalog-form-actions">
+                            <button type="submit" className="catalog-button catalog-button-primary" disabled={saving}>
+                                {saving ? "Saving…" : "Save changes"}
+                            </button>
+                        </div>
+                    </Form>
+                ) : !notice && <p role="status">Loading supplier…</p>}
+            </section>
+        </main>
+    );
 }
-
-export default EditSupplier

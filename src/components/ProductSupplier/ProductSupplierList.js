@@ -1,55 +1,59 @@
-import React from 'react'
-import { Button } from 'react-bootstrap';
-import { Link } from "react-router-dom";
+import React from "react";
+import { Alert } from "react-bootstrap";
 
-const ProductSupplierList = (props) => {
-
-    const productSupplierList = props.productSupplierList;
-    const deleteProductSupplier = props.deleteProductSupplier;
+export default function ProductSupplierList({ list, filter, onRetry }) {
+    const { rows, supplier, loading, error } = list;
+    const count = `${rows.length} ${rows.length === 1 ? "link" : "links"}`;
 
     return (
-        <div>
-            <legend align="center" style={{ fontWeight: 'bold' }} > Product Supplier    </legend>
-            <table class="table table-bordered">
-                <thead class="table-dark">
-                    <tr class="table-secondary">
-                        <th>ID</th>
-                        <th>Supplier Name</th>
-                        <th>Product Name</th>
-                        {/* <th>Status</th> */}
-                        {/* <th></th>
-                        <th></th> */}
-                    </tr>
-                </thead>
-                <tbody>
-
-                    {
-                        productSupplierList.map((productSupplier, index) => (
-                            <tr key={productSupplier.id} >
-                                <td>{productSupplier.id == 0 ? '' : productSupplier.id}</td>
-                                <td>{productSupplier.supplier_name}</td>
-                                <td>{productSupplier.product_name}</td>
-                                {/* <td>{productSupplier.status}</td> */}
-                                {/* <td>
-                                    <Link variant="primary" to={"/editProductSupplier/" + productSupplier.id}   >
-                                        <Button variant="primary" >
-                                            Update
-                                        </Button>
-                                    </Link>
-                                </td>
-                                <td>
-                                    <Button variant="danger" onClick={(e) => deleteProductSupplier(productSupplier.id, e)} >
-                                        Delete
-                                    </Button>
-                                </td> */}
+        <section className="catalog-panel" aria-labelledby="product-supplier-list-title">
+            <div className="catalog-directory-toolbar">
+                <div>
+                    <h2 id="product-supplier-list-title">Product–supplier links</h2>
+                    {!loading && (!error || rows.length > 0) && (
+                        <p className="catalog-count" role="status">
+                            {supplier ? `${count} for ${supplier.supplier_name}` : count}
+                        </p>
+                    )}
+                </div>
+                {filter}
+            </div>
+            {error && (
+                <Alert variant="danger" className="catalog-list-alert">
+                    {error.supplier
+                        ? `Could not load links for ${error.supplier.supplier_name}.`
+                        : "Could not load product–supplier links."}{" "}
+                    <button type="button" className="btn btn-link alert-link p-0" onClick={() => onRetry(error.supplier)}>Try again</button>
+                </Alert>
+            )}
+            {loading ? (
+                <p className="catalog-empty" role="status">Loading product–supplier links…</p>
+            ) : rows.length ? (
+                <div className="catalog-table-scroll">
+                    <table className="catalog-table product-supplier-table" aria-labelledby="product-supplier-list-title">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Supplier</th>
+                                <th scope="col">Product</th>
                             </tr>
-                        )
-                        )
-                    }
-                </tbody>
-            </table>
-        </div>
-    )
+                        </thead>
+                        <tbody>
+                            {rows.map(({ id, supplier_name, product_name }) => (
+                                <tr key={id}>
+                                    <td className="product-supplier-id">{id || "—"}</td>
+                                    <td>{supplier_name || "—"}</td>
+                                    <th scope="row">{product_name || "—"}</th>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : !error && (
+                <p className="catalog-empty">
+                    {supplier ? "This supplier has no linked products." : "No product–supplier links yet."}
+                </p>
+            )}
+        </section>
+    );
 }
-
-export default ProductSupplierList

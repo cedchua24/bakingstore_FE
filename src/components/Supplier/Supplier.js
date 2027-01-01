@@ -1,59 +1,90 @@
-import React, { useState, useEffect } from "react";
-import SupplierServiceService from "./SupplierService.service";
+import React, { useCallback, useEffect, useState } from "react";
+import WarehouseOutlined from "@mui/icons-material/WarehouseOutlined";
+import CatalogDeleteDialog from "../Catalog/CatalogDeleteDialog";
+import SupplierService from "./SupplierService.service";
 import SupplierList from "./SupplierList";
 import AddSupplier from "./AddSupplier";
+import "../Catalog/Catalog.css";
 
-const Supplier = () => {
+export default function Supplier({ showAdd = true }) {
+    const [supplierList, setSupplierList] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [selectedSupplier, setSelectedSupplier] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
 
-    useEffect(() => {
-        fetchSupplierList();
+    const loadSuppliers = useCallback(async () => {
+        setLoading(true);
+        setLoadError(false);
+
+        try {
+            const { data } = await SupplierService.getAll();
+            setSupplierList(data);
+        } catch {
+            setLoadError(true);
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
-    const [supplierList, setSupplierList] = useState([]);
+    useEffect(() => {
+        loadSuppliers();
+    }, [loadSuppliers]);
 
-    const saveSupplierDataHandler = (supplier) => {
-        setSupplierList([...supplierList, supplier]);
-    }
+    const saveSupplier = (supplier) => {
+        setSupplierList(current => [...current, supplier]);
+    };
 
+    const closeDeleteDialog = () => {
+        setSelectedSupplier(null);
+        setDeleteError("");
+    };
 
-    const fetchSupplierList = () => {
-        SupplierServiceService.getAll()
-            .then(response => {
-                setSupplierList(response.data);
-            })
-            .catch(e => {
-                console.log("error", e)
-            });
-    }
+    const deleteSupplier = async () => {
+        setDeleting(true);
+        setDeleteError("");
 
-    const deleteSupplier = (id, e) => {
-
-        const index = supplierList.findIndex(supplier => supplier.id === id);
-        const newSupplier = [...supplierList];
-        newSupplier.splice(index, 1);
-
-        SupplierServiceService.delete(id)
-            .then(response => {
-                setSupplierList(newSupplier);
-            })
-            .catch(e => {
-                console.log('error', e);
-            });
-    }
-
-
+        try {
+            await SupplierService.delete(selectedSupplier.id);
+            setSupplierList(current => current.filter(supplier => supplier.id !== selectedSupplier.id));
+            closeDeleteDialog();
+        } catch {
+            setDeleteError("Could not delete the supplier. Please try again.");
+        } finally {
+            setDeleting(false);
+        }
+    };
 
     return (
-        <div>
-            <AddSupplier
-                onSaveSupplierData={saveSupplierDataHandler}
-            />
+        <main className="catalog-page">
+            <header className="catalog-heading">
+                <span className="catalog-heading-icon"><WarehouseOutlined aria-hidden="true" /></span>
+                <div>
+                    <h1>Suppliers</h1>
+                    <p>Manage supplier records and contact details.</p>
+                </div>
+            </header>
+
+            {showAdd && <AddSupplier onSaveSupplierData={saveSupplier} loading={loading} />}
             <SupplierList
                 supplierList={supplierList}
-                deleteSupplier={deleteSupplier}
+                onDelete={setSelectedSupplier}
+                loading={loading}
+                loadError={loadError}
+                onRetry={loadSuppliers}
             />
-        </div>
-    )
-}
 
-export default Supplier
+            {selectedSupplier && (
+                <CatalogDeleteDialog
+                    recordType="supplier"
+                    recordName={selectedSupplier.supplier_name || `supplier ${selectedSupplier.id}`}
+                    deleting={deleting}
+                    error={deleteError}
+                    onCancel={closeDeleteDialog}
+                    onConfirm={deleteSupplier}
+                />
+            )}
+        </main>
+    );
+}

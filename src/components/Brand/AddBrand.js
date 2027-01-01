@@ -1,68 +1,48 @@
 import React, { useState } from "react";
-import { Button, Form, Alert } from 'react-bootstrap';
-import BrandServiceService from "./BrandService.service";
+import { Alert, Form } from "react-bootstrap";
+import AddRounded from "@mui/icons-material/AddRounded";
+import BrandService from "./BrandService.service";
+import BrandNameField from "./BrandNameField";
 
-const AddBrand = (props) => {
+export default function AddBrand({ loading, onSave }) {
+    const [name, setName] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState(null);
 
-    const [brand, setBrand] = useState({
-        id: 0,
-        brand_name: '',
-        created_at: '',
-        updated_at: ''
-    });
+    const saveBrand = async (event) => {
+        event.preventDefault();
+        if (loading || saving) return;
 
-    const [message, setMessage] = useState(false);
+        setSaving(true);
+        setNotice(null);
 
-    const onChangeBrand = (e) => {
-        setBrand({ brand_name: e.target.value });
-    }
-
-    const saveBrand = () => {
-        BrandServiceService.sanctum().then(response => {
-            BrandServiceService.create(brand)
-                .then(response => {
-                    props.onSaveBrandData(response.data);
-                    setMessage(true);
-                    setBrand({
-                        brand_name: ''
-                    });
-                })
-                .catch(e => {
-                    console.log(e);
-                });
-        });
-    }
+        try {
+            await BrandService.sanctum();
+            const { data } = await BrandService.create({ brand_name: name });
+            onSave(data);
+            setName("");
+            setNotice({ variant: "success", text: "Brand added." });
+        } catch (error) {
+            setNotice({
+                variant: "danger",
+                text: error.response?.data?.message || "Could not add the brand. Please try again.",
+            });
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
-        <div>
-            {message &&
-                <Alert variant="success" dismissible>
-                    <Alert.Heading>Successfully Added!</Alert.Heading>
-                    <p>
-                        Change this and that and try again. Duis mollis, est non commodo
-                        luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit.
-                        Cras mattis consectetur purus sit amet fermentum.
-                    </p>
-                </Alert>
-            }
-
-            <Form>
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Brand</Form.Label>
-                    <Form.Control type="text" value={brand.brand_name} name="brand_name" placeholder="Enter Brand" onChange={onChangeBrand} />
-                    <Form.Text className="text-muted"  >
-                        ..
-                    </Form.Text>
-                </Form.Group>
-
-                <Button variant="primary" onClick={saveBrand}>
-                    Submit
-                </Button>
+        <section className="catalog-panel catalog-add" aria-labelledby="brand-add-title">
+            <h2 id="brand-add-title">Add a brand</h2>
+            {notice && <Alert variant={notice.variant} dismissible onClose={() => setNotice(null)}>{notice.text}</Alert>}
+            <Form onSubmit={saveBrand} className="brand-add-form">
+                <BrandNameField id="brand-add-name" value={name} onChange={setName} disabled={saving} />
+                <button type="submit" className="catalog-button catalog-button-primary" disabled={saving || loading}>
+                    <AddRounded fontSize="small" aria-hidden="true" />
+                    {saving ? "Adding…" : "Add brand"}
+                </button>
             </Form>
-            <br></br>
-
-        </div>
-    )
+        </section>
+    );
 }
-
-export default AddBrand

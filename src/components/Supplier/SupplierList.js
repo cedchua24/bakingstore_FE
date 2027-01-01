@@ -1,57 +1,109 @@
-import React from 'react'
-import { Button } from 'react-bootstrap';
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Alert } from "react-bootstrap";
+import { Link, useLocation } from "react-router-dom";
+import SearchRounded from "@mui/icons-material/SearchRounded";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 
-const SupplierList = (props) => {
+const searchableFields = ["id", "supplier_name", "address", "contact_number", "email"];
 
-    const supplierList = props.supplierList;
-    const deleteSupplier = props.deleteSupplier;
+export default function SupplierList({ supplierList, onDelete, loading, loadError, onRetry }) {
+    const [query, setQuery] = useState("");
+    const { pathname } = useLocation();
+    const search = query.trim().toLowerCase();
+    const results = search
+        ? supplierList.filter(supplier => searchableFields.some(field =>
+            String(supplier[field] ?? "").toLowerCase().includes(search)
+        ))
+        : supplierList;
 
     return (
-        <div>
-            <legend align="center" style={{ fontWeight: 'bold' }} > Supplier List   </legend>
-            <table class="table table-bordered">
-                <thead class="table-dark">
-                    <tr class="table-secondary">
-                        <th>ID</th>
-                        <th>Supplier Name</th>
-                        <th>Address Name</th>
-                        <th>Contact Number</th>
-                        <th>Email</th>
-                        <th></th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
+        <section className="catalog-panel catalog-directory" aria-labelledby="catalog-directory-title">
+            <div className="catalog-directory-toolbar">
+                <div>
+                    <h2 id="catalog-directory-title">Supplier directory</h2>
+                    {!loading && !loadError && (
+                        <p className="catalog-count" role="status">
+                            {search
+                                ? `${results.length} of ${supplierList.length} suppliers`
+                                : `${supplierList.length} ${supplierList.length === 1 ? "supplier" : "suppliers"}`}
+                        </p>
+                    )}
+                </div>
+                <label className="catalog-search">
+                    <SearchRounded fontSize="small" aria-hidden="true" />
+                    <span className="visually-hidden">Search suppliers</span>
+                    <input type="search" placeholder="Search suppliers" value={query} onChange={event => setQuery(event.target.value)} />
+                </label>
+            </div>
 
-                    {
-                        supplierList.map((supplier, index) => (
-                            <tr key={supplier.id} >
-                                <td>{supplier.id}</td>
-                                <td>{supplier.supplier_name}</td>
-                                <td>{supplier.address}</td>
-                                <td>{supplier.contact_number}</td>
-                                <td>{supplier.email}</td>
-                                <td>
-                                    <Link variant="primary" to={"/editSupplier/" + supplier.id}   >
-                                        <Button variant="primary" >
-                                            Update
-                                        </Button>
-                                    </Link>
-                                </td>
-                                <td>
-                                    <Button variant="danger" onClick={(e) => deleteSupplier(supplier.id, e)} >
-                                        Delete
-                                    </Button>
-                                </td>
+            {loadError && (
+                <Alert variant="danger" className="catalog-list-alert">
+                    Could not load the supplier directory.{" "}
+                    <button type="button" className="btn btn-link alert-link p-0" onClick={onRetry}>Try again</button>
+                </Alert>
+            )}
+            {loading ? (
+                <p className="catalog-empty" role="status">Loading suppliers…</p>
+            ) : results.length > 0 ? (
+                <div className="catalog-table-scroll" role="region" aria-labelledby="catalog-directory-title" tabIndex={0}>
+                    <table className="catalog-table" aria-labelledby="catalog-directory-title">
+                        <thead>
+                            <tr>
+                                <th scope="col">Supplier</th>
+                                <th scope="col">Address</th>
+                                <th scope="col">Contact number</th>
+                                <th scope="col">Email</th>
+                                <th scope="col" className="catalog-actions-heading">Actions</th>
                             </tr>
-                        )
-                        )
-                    }
-                </tbody>
-            </table>
-        </div>
-    )
+                        </thead>
+                        <tbody>
+                            {results.map(supplier => (
+                                <tr key={supplier.id}>
+                                    <th scope="row">
+                                        <div className="catalog-identity">
+                                            <span className="catalog-initial" aria-hidden="true">
+                                                {supplier.supplier_name?.trim().charAt(0).toUpperCase() || "–"}
+                                            </span>
+                                            <div>
+                                                <span className="catalog-name">{supplier.supplier_name || "Unnamed supplier"}</span>
+                                                <span className="catalog-id">ID {supplier.id}</span>
+                                            </div>
+                                        </div>
+                                    </th>
+                                    <td>{supplier.address || "—"}</td>
+                                    <td>{supplier.contact_number || "—"}</td>
+                                    <td>{supplier.email || "—"}</td>
+                                    <td>
+                                        <div className="catalog-row-actions">
+                                            <Link
+                                                className="catalog-button catalog-button-secondary"
+                                                to={`/editSupplier/${supplier.id}`}
+                                                state={{ from: pathname }}
+                                                aria-label={`Edit ${supplier.supplier_name}, supplier ${supplier.id}`}
+                                            >
+                                                <EditOutlined />
+                                                Edit
+                                            </Link>
+                                            <button
+                                                type="button"
+                                                className="catalog-button catalog-button-danger"
+                                                onClick={() => onDelete(supplier)}
+                                                aria-label={`Delete ${supplier.supplier_name}, supplier ${supplier.id}`}
+                                            >
+                                                <DeleteOutlineRounded />
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : !loadError && (
+                <p className="catalog-empty">{search ? "No suppliers match your search." : "No suppliers yet."}</p>
+            )}
+        </section>
+    );
 }
-
-export default SupplierList

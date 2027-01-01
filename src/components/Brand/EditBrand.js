@@ -1,77 +1,75 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Form, Alert } from 'react-bootstrap';
-import BrandServiceService from "./BrandService.service";
-const EditBrand = () => {
+import React, { useEffect, useState } from "react";
+import { Alert, Form } from "react-bootstrap";
+import { Link, useLocation, useParams } from "react-router-dom";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import BrandService from "./BrandService.service";
+import BrandNameField from "./BrandNameField";
+import "../Catalog/Catalog.css";
+import "./Brand.css";
 
-
+export default function EditBrand() {
     const { id } = useParams();
+    const { state } = useLocation();
+    const listPath = state?.from === "/brandListV2" ? "/brandListV2" : "/brand";
+    const [brand, setBrand] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState(null);
 
     useEffect(() => {
-        fetchBrand(id);
-    }, []);
+        let active = true;
+        setBrand(null);
+        setNotice(null);
 
-    const [brand, setBrand] = useState({
-        id: 0,
-        brand_name: '',
-        created_at: '',
-        updated_at: ''
-    });
+        BrandService.get(id).then(({ data }) => {
+            if (active) setBrand(data);
+        }).catch(() => {
+            if (active) setNotice({ variant: "danger", text: "Could not load this brand." });
+        });
 
-    const [message, setMessage] = useState(false);
+        return () => { active = false; };
+    }, [id]);
 
-    const onChangeBrand = (e) => {
-        setBrand({ ...brand, brand_name: e.target.value });
-    }
+    const saveBrand = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        setNotice(null);
 
-    const saveBrand = () => {
-        BrandServiceService.update(brand.id, brand)
-            .then(response => {
-                setBrand(response.data);
-                setMessage(true);
-            })
-            .catch(e => {
-                console.log(e);
+        try {
+            const { data } = await BrandService.update(brand.id, brand);
+            setBrand(data);
+            setNotice({ variant: "success", text: "Brand updated." });
+        } catch (error) {
+            setNotice({
+                variant: "danger",
+                text: error.response?.data?.message || "Could not update the brand. Please try again.",
             });
-    }
-
-    const fetchBrand = (id) => {
-        BrandServiceService.get(id)
-            .then(response => {
-                setBrand(response.data);
-            })
-            .catch(e => {
-                console.log("error", e)
-            });
-    }
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
-        <div>
-            {message &&
-                <Alert variant="success" dismissible>
-                    <Alert.Heading>Successfully Updated!</Alert.Heading>
-                    <p>
-                        Change this and that and try again. Duis mollis, est non commodo
-                        luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit.
-                        Cras mattis consectetur purus sit amet fermentum.
-                    </p>
-                </Alert>
-            }
-            <Form>
-                <Form.Group className="mb-3" controlId="formBasicEmail">
-                    <Form.Label>Brand</Form.Label>
-                    <Form.Control type="text" name="brand_name" value={brand.brand_name} placeholder="Enter Brand" onChange={onChangeBrand} />
-                    <Form.Text className="text-muted"  >
-                        ..
-                    </Form.Text>
-                </Form.Group>
-
-                <Button variant="primary" onClick={saveBrand}>
-                    Submit
-                </Button>
-            </Form>
-        </div>
-    )
+        <main className="catalog-page catalog-edit brand-edit">
+            <Link className="catalog-back" to={listPath}><ArrowBackRounded fontSize="small" aria-hidden="true" /> Brands</Link>
+            <section className="catalog-panel" aria-labelledby="brand-edit-title">
+                <h1 id="brand-edit-title">Edit brand</h1>
+                {notice && <Alert variant={notice.variant}>{notice.text}</Alert>}
+                {brand ? (
+                    <Form onSubmit={saveBrand}>
+                        <BrandNameField
+                            id="brand-edit-name"
+                            value={brand.brand_name}
+                            onChange={name => setBrand(current => ({ ...current, brand_name: name }))}
+                            disabled={saving}
+                        />
+                        <div className="catalog-form-actions">
+                            <button type="submit" className="catalog-button catalog-button-primary" disabled={saving}>
+                                {saving ? "Saving…" : "Save changes"}
+                            </button>
+                        </div>
+                    </Form>
+                ) : !notice && <p role="status">Loading brand…</p>}
+            </section>
+        </main>
+    );
 }
-
-export default EditBrand

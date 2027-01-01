@@ -69,6 +69,13 @@ const UnconfirmedCustomerPayments = () => {
         setAppliedFilters(filters);
     };
 
+    const showAllDates = () => {
+        const nextFilters = { ...filters, dateFrom: '', dateTo: '' };
+        setFilters(nextFilters);
+        setAppliedFilters(nextFilters);
+        setFilterError('');
+    };
+
     const accounts = new Map((rows || []).map(row => [row.account.id, row.account]));
     const filterAccounts = [...accounts.values()]
         .filter(account => !filters.kind || account.kind === filters.kind)
@@ -132,6 +139,9 @@ const UnconfirmedCustomerPayments = () => {
             </Form.Group>
             <Button type="submit" disabled={loading || Boolean(error)}>
                 {loading ? <><Spinner size="sm" /> Loading</> : 'View payments'}
+            </Button>
+            <Button type="button" variant="outline-primary" disabled={loading || Boolean(error)} onClick={showAllDates}>
+                All dates
             </Button>
             <Button type="button" variant="outline-secondary" disabled={loading} onClick={() => {
                 setFilters(emptyFilters);

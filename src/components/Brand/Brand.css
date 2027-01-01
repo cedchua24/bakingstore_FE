@@ -1,0 +1,46 @@
+.brand-page {
+    max-width: 1000px;
+    margin-inline: auto;
+}
+
+.brand-add-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 14px;
+    max-width: 34rem;
+}
+
+.catalog-fields.brand-fields,
+.catalog-edit .catalog-fields.brand-fields {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.brand-directory .catalog-table,
+.brand-directory .catalog-identity {
+    min-width: 0;
+}
+
+.brand-directory .catalog-actions-heading {
+    width: 1%;
+}
+
+.brand-edit {
+    max-width: 34rem;
+}
+
+@media (max-width: 575px) {
+    .brand-add-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .brand-add-form .catalog-button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .brand-directory .catalog-initial {
+        display: none;
+    }
+}
