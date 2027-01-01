@@ -225,6 +225,8 @@ const AddProductCustomerOrderTransaction = () => {
         cancelledShopOrderList: []
     });
     const [productTab, setProductTab] = useState(() => searchParams.get('tab') === 'cancelled' ? 1 : 0);
+    const cancelledProductCount = orderShopDTO.cancelledShopOrderList.length;
+    const currentProductTab = cancelledProductCount > 0 ? productTab : 0;
     const isCancelledTransaction = Number(shopOrderTransaction.status) === 3;
     const [movementHistoryByLine, setMovementHistoryByLine] = useState({});
     const [historyProduct, setHistoryProduct] = useState(null);
@@ -1421,20 +1423,22 @@ const AddProductCustomerOrderTransaction = () => {
                 <Paper elevation={0} sx={{ borderRadius: 2, border: '1px solid #e5e7eb', overflow: 'hidden', mb: 2 }}>
                     <Box sx={{ p: { xs: 2, md: 3 }, pb: 0 }}>
                         <Typography variant="h6" sx={{ fontWeight: 700 }}>Products in Order</Typography>
-                        <Typography variant="body2" color="text.secondary">
-                            Review active items or open the retained record of cancelled products.
-                        </Typography>
+                        {cancelledProductCount > 0 && (
+                            <Typography variant="body2" color="text.secondary">
+                                Review active items or open the retained record of cancelled products.
+                            </Typography>
+                        )}
                         <Tabs
-                            value={productTab}
+                            value={currentProductTab}
                             onChange={(_, nextTab) => setProductTab(nextTab)}
                             sx={{ mt: 1.5, borderBottom: '1px solid #e5e7eb' }}
                             aria-label="Order product status"
                         >
                             <Tab label={`Active Products (${orderShopDTO.shopOrderList.length})`} />
-                            <Tab label={`Cancelled Products (${orderShopDTO.cancelledShopOrderList.length})`} />
+                            {cancelledProductCount > 0 && <Tab label={`Cancelled Products (${cancelledProductCount})`} />}
                         </Tabs>
                     </Box>
-                    {productTab === 0 && <TableContainer>
+                    {currentProductTab === 0 && <TableContainer>
                         <Table sx={{ minWidth: 860 }} aria-label="shop order items">
                             <TableHead>
                                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
@@ -1500,7 +1504,7 @@ const AddProductCustomerOrderTransaction = () => {
                         </Table>
                     </TableContainer>}
 
-                    {productTab === 1 && <TableContainer>
+                    {currentProductTab === 1 && <TableContainer>
                         <Table sx={{ minWidth: 980 }} aria-label="cancelled shop order items">
                             <TableHead>
                                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
@@ -1515,14 +1519,7 @@ const AddProductCustomerOrderTransaction = () => {
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {orderShopDTO.cancelledShopOrderList.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
-                                            <Typography sx={{ fontWeight: 600 }}>No cancelled products</Typography>
-                                            <Typography variant="body2" color="text.secondary">Cancelled items will remain visible here for audit history.</Typography>
-                                        </TableCell>
-                                    </TableRow>
-                                ) : orderShopDTO.cancelledShopOrderList.map((row) => (
+                                {orderShopDTO.cancelledShopOrderList.map((row) => (
                                     <TableRow key={row.id} hover>
                                         <TableCell>
                                             <Stack direction="row" spacing={1} alignItems="center">

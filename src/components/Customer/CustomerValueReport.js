@@ -120,6 +120,7 @@ const CustomerValueReport = () => {
   const [filters, setFilters] = useState(initialFilters);
   const [appliedFilters, setAppliedFilters] = useState(initialFilters);
   const [customers, setCustomers] = useState([]);
+  const [showLifetimeSales, setShowLifetimeSales] = useState(false);
   const [pagination, setPagination] = useState({ currentPage: 1, perPage: 100, total: 0, lastPage: 1, from: 0, to: 0 });
   const [summary, setSummary] = useState({ customersShown: 0, withCompletedOrders: 0, disabledCustomers: 0 });
   const disabledCountRef = useRef(0);
@@ -329,6 +330,14 @@ const CustomerValueReport = () => {
             </div>
           </div>
 
+          <Form.Check
+            id="show-lifetime-sales"
+            type="checkbox"
+            label="Show lifetime sales"
+            checked={showLifetimeSales}
+            onChange={(event) => setShowLifetimeSales(event.target.checked)}
+            className="mb-2"
+          />
           <div className="table-responsive">
             <table className="table table-sm table-bordered table-hover align-middle">
               <thead>
@@ -349,7 +358,6 @@ const CustomerValueReport = () => {
                 )}
                 {customers.map((customer) => {
                   const lastOrder = customer.last_order_date ?? customer.last_order_at ?? customer.date;
-                  const lifetimeSales = Number(customer.lifetime_sales ?? customer.total_sales ?? 0);
                   const isDisabled = Number(customer.disabled) !== 0 || appliedFilters.customerStatus === "disabled";
                   return (
                     <tr key={customer.id} className={isDisabled ? "customer-value-row--disabled" : ""}>
@@ -366,7 +374,11 @@ const CustomerValueReport = () => {
                         <div>{formatDate(lastOrder)}</div>
                         {lastOrder && <small className="text-muted">{daysFromToday(lastOrder)}</small>}
                       </td>
-                      <td className="text-end fw-semibold">{currency.format(lifetimeSales)}</td>
+                      <td className="text-end fw-semibold">
+                        {showLifetimeSales
+                          ? currency.format(Number(customer.lifetime_sales ?? customer.total_sales ?? 0))
+                          : "****"}
+                      </td>
                       <td>
                         <div className="d-flex flex-wrap gap-2">
                           <Link to={`/customers/${customer.id}`}>Profile</Link>

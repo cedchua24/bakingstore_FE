@@ -245,6 +245,7 @@ import CustomerListTransaction from "./components/Customer/CustomerListTransacti
 import CustomerAds from "./components/Customer/CustomerAds";
 import CustomerHistory from "./components/Customer/CustomerHistory";
 import CustomerValueReport from "./components/Customer/CustomerValueReport";
+import CustomerCreditList from "./components/Customer/CustomerCreditList";
 import CustomerOrderActivity from "./components/Customer/CustomerOrderActivity";
 import CustomerBacklog from "./components/Customer/CustomerBacklog";
 import CustomerConvo from "./components/Customer/CustomerConvo";
@@ -839,6 +840,7 @@ const App = () => {
 
           <Route exact path="/customerHistory" element={<CustomerHistory />} />
           <Route exact path="/customerValueReport" element={<CustomerValueReport />} />
+          <Route exact path="/customerCreditList" element={<CustomerCreditList />} />
           <Route exact path="/customerOrderActivity" element={<CustomerOrderActivity />} />
           <Route exact path="/customerBacklog" element={<CustomerBacklog />} />
 

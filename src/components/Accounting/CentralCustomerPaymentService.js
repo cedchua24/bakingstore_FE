@@ -87,6 +87,18 @@ const CentralCustomerPaymentService = {
         return response.data;
     },
 
+    async availableCredit(externalCustomerId) {
+        const response = await accountingApi.get('/integrations/customer-credit', {
+            params: { external_customer_id: externalCustomerId, currency: 'PHP' },
+        });
+        return Number(response.data.available_credit);
+    },
+
+    async applyCredit(payload) {
+        const response = await accountingApi.post('/integrations/customer-order/credit', payload);
+        return response.data;
+    },
+
     async voidPayment(paymentId) {
         const response = await accountingApi.post(`/payments/${paymentId}/void`, {
             reason: "Voided from branch shop-order finalization",

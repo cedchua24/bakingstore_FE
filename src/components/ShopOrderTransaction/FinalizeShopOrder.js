@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 import { Form } from 'react-bootstrap';
 import Alert from '@mui/material/Alert';
@@ -89,6 +89,11 @@ const FinalizeShopOrder = () => {
     const [paymentTermList, setPaymentTermList] = useState([]);
     const [paymentAccountList, setPaymentAccountList] = useState([]);
     const [selectedPaymentTerm, setSelectedPaymentTerm] = useState(null);
+    const [availableCredit, setAvailableCredit] = useState(null);
+    const [creditLoading, setCreditLoading] = useState(false);
+    const [creditVersion, setCreditVersion] = useState(0);
+    const creditRequest = useRef(null);
+    const usingCredit = selectedPaymentTerm?.type === 'customer_credit';
     const [selectedPaymentAccount, setSelectedPaymentAccount] = useState(null);
     const [excessPurpose, setExcessPurpose] = useState('delivery_fee');
     const [excessProviderName, setExcessProviderName] = useState('LALAMOVE');
@@ -173,6 +178,18 @@ const FinalizeShopOrder = () => {
         'Add Product Orders',
         'Finalize Orders',
     ];
+
+    const creditCustomerId = Number(shopOrderTransaction.requestor);
+    useEffect(() => {
+        if (!accountingConnected || !creditCustomerId) return;
+        let active = true;
+        setCreditLoading(true);
+        CentralCustomerPaymentService.availableCredit(creditCustomerId)
+            .then(balance => { if (active) setAvailableCredit(balance); })
+            .catch(() => { if (active) setAvailableCredit(null); })
+            .finally(() => { if (active) setCreditLoading(false); });
+        return () => { active = false; };
+    }, [accountingConnected, creditCustomerId, id, creditVersion]);
 
     const TAX_RATE = 0.12;
 
@@ -422,7 +439,7 @@ const FinalizeShopOrder = () => {
                 message: 'Please choose a payment term!',
                 isShow: true,
             });
-        } else if (!selectedPaymentAccount || modeOfPayment.payment_type_id == '') {
+        } else if (!usingCredit && (!selectedPaymentAccount || modeOfPayment.payment_type_id == '')) {
             setValidator({
                 severity: 'error',
                 message: 'Please choose an account!',
@@ -430,33 +447,52 @@ const FinalizeShopOrder = () => {
             });
         } else if (Number(modeOfPayment.amount) <= 0) {
             setValidator({ severity: 'error', message: 'Enter a payment amount greater than zero.', isShow: true });
-        } else if (excessAmount > 0 && (!excessPurpose || (excessPurpose === 'delivery_fee' && !excessProviderName.trim()))) {
+        } else if (usingCredit && (creditLoading || enteredPaymentAmount > creditLimit)) {
+            setValidator({ severity: 'error', message: 'The amount exceeds the available credit or order balance.', isShow: true });
+        } else if (!usingCredit && excessAmount > 0 && (!excessPurpose || (excessPurpose === 'delivery_fee' && !excessProviderName.trim()))) {
             setValidator({ severity: 'error', message: 'Choose the purpose and provider for the amount above the order balance.', isShow: true });
         } else {
             setSubmitLoadingAdd(true);
             try {
                 const sourceOrder = orderShopDTO.shopOrderTransaction || {};
-                const summary = await CentralCustomerPaymentService.createPayment({
-                    external_branch_id: Number(sourceOrder.shop_id || shopOrderTransaction.shop_id),
-                    branch_name: shopOrderTransaction.shop_name,
+                const payment = {
                     external_customer_id: Number(shopOrderTransaction.requestor),
-                    customer_name: shopOrderTransaction.requestor_name,
                     external_order_id: Number(id),
                     order_number: `SO-${id}`,
                     order_date: shopOrderTransaction.date || moment(shopOrderTransaction.created_at).format('YYYY-MM-DD'),
                     order_total: Number(sourceOrder.shop_order_transaction_total_price || invoiceTotal),
-                    financial_account_id: Number(selectedPaymentAccount.id),
-                    payment_method_id: Number(selectedPaymentTerm.id),
                     payment_date: modeOfPayment.created_at,
                     amount: Number(modeOfPayment.amount),
                     currency: 'PHP',
-                    excess_allocations: excessAmount > 0 ? [{
+                };
+                let summary;
+                if (usingCredit) {
+                    const fingerprint = JSON.stringify(payment);
+                    if (creditRequest.current?.fingerprint !== fingerprint) {
+                        creditRequest.current = { fingerprint, key: crypto.randomUUID() };
+                    }
+                    summary = await CentralCustomerPaymentService.applyCredit({
+                        ...payment, idempotency_key: creditRequest.current.key,
+                    });
+                    creditRequest.current = null;
+                    setSelectedPaymentTerm(null);
+                } else {
+                    summary = await CentralCustomerPaymentService.createPayment({
+                        ...payment,
+                        external_branch_id: Number(sourceOrder.shop_id || shopOrderTransaction.shop_id),
+                        branch_name: shopOrderTransaction.shop_name,
+                        customer_name: shopOrderTransaction.requestor_name,
+                        financial_account_id: Number(selectedPaymentAccount.id),
+                        payment_method_id: Number(selectedPaymentTerm.id),
+                        excess_allocations: excessAmount > 0 ? [{
                         purpose: excessPurpose,
                         provider_name: excessPurpose === 'delivery_fee' ? excessProviderName.trim().toUpperCase() : null,
                         amount: excessAmount,
                         notes: excessNotes.trim() || null,
-                    }] : [],
-                });
+                        }] : [],
+                    });
+                }
+                setCreditVersion(value => value + 1);
                 setModeOfPaymentDTO({
                     ...summary,
                     data: Array.isArray(summary.data) ? summary.data : [],
@@ -468,7 +504,7 @@ const FinalizeShopOrder = () => {
                 setValidator({
                     severity: synchronized ? 'success' : 'warning',
                     message: synchronized
-                        ? 'Payment posted to Central Accounting.'
+                        ? usingCredit ? 'Customer Credit applied.' : 'Payment posted to Central Accounting.'
                         : 'Payment was posted centrally, but the branch order status could not be synchronized.',
                     isShow: true,
                 });
@@ -524,7 +560,8 @@ const FinalizeShopOrder = () => {
         setSelectedPaymentAccount(null);
         setModeOfPayment((currentPayment) => ({
             ...currentPayment,
-            payment_type_id: ''
+            payment_type_id: '',
+            ...(value?.type === 'customer_credit' ? { amount: creditLimit } : {})
         }));
     }
 
@@ -648,6 +685,7 @@ const FinalizeShopOrder = () => {
         setSubmitLoading(true);
         try {
             await CentralCustomerPaymentService.voidPayment(deleteId);
+            setCreditVersion(value => value + 1);
             await fetchCentralPaymentSummary(id);
             setDeleteOpenModal(false);
             setValidator({ severity: 'success', message: 'Payment voided with a central reversal entry.', isShow: true });
@@ -782,8 +820,17 @@ const FinalizeShopOrder = () => {
     const canFinalize = !isOnlineOrder || !hasBalance;
     const enteredPaymentAmount = Math.max(0, Number(modeOfPayment.amount || 0));
     const currentOrderBalance = Math.max(0, Number(modeOfPaymentDTO.balance || 0));
+    const creditLimit = Math.max(0, Math.min(availableCredit ?? 0, currentOrderBalance));
+    const hasUsableCredit = creditLimit > 0;
+    const creditAvailability = creditLoading ? 'Loading…' : availableCredit === null
+        ? 'Unavailable' : `${numberFormat(availableCredit)} available`;
+    const creditEntries = modeOfPaymentDTO.customer_credit_entries || [];
     const excessAmount = Math.max(0, enteredPaymentAmount - currentOrderBalance);
     const amountAppliedToOrder = Math.min(enteredPaymentAmount, currentOrderBalance);
+
+    useEffect(() => {
+        if (usingCredit && !hasUsableCredit) setSelectedPaymentTerm(null);
+    }, [usingCredit, hasUsableCredit]);
 
     const itemDescription = (row) => row.business_type === 'WHOLESALE'
         ? `${row.packaging || ''} (${formatDecimal(Number(row.weight || 0) / Math.max(Number(row.quantity || 0), 1))}${row.variation}${row.quantity === 1 ? '' : ' x ' + row.quantity})`
@@ -1457,21 +1504,48 @@ const FinalizeShopOrder = () => {
                                 </Alert>
                             }
 
+                            {accountingConnected && hasUsableCredit && (
+                                <Typography variant="body2" color="text.secondary">
+                                    Customer Credit for this branch · {creditAvailability}
+                                </Typography>
+                            )}
+
                             {hasBalance && accountingConnected &&
                                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(210px, 1fr))' }, gap: 2, alignItems: 'start' }}>
                                     <Autocomplete
                                         fullWidth
-                                        options={paymentTermList}
-                                        value={selectedPaymentTerm}
+                                        options={hasUsableCredit
+                                            ? [...paymentTermList, { id: 'customer_credit', name: 'Customer Credit', type: 'customer_credit' }]
+                                            : paymentTermList}
+                                        value={usingCredit && !hasUsableCredit ? null : selectedPaymentTerm}
+                                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                                        getOptionDisabled={option => option.type === 'customer_credit' && creditLoading}
                                         id="payment-term-select"
                                         onChange={handlePaymentTermChange}
-                                        getOptionLabel={(option) => option.name || ''}
+                                        getOptionLabel={option => option.type === 'customer_credit'
+                                            ? `${option.name} · ${creditAvailability}` : option.name || ''}
+                                        renderOption={({ key, ...optionProps }, option) => (
+                                            <li key={key} {...optionProps} data-customer-credit={option.type === 'customer_credit' ? 'true' : undefined}>
+                                                {option.type === 'customer_credit' ? `${option.name} · ${creditAvailability}` : option.name}
+                                            </li>
+                                        )}
+                                        ListboxProps={{
+                                            sx: {
+                                                '& .MuiAutocomplete-option[data-customer-credit="true"]': {
+                                                    bgcolor: '#f3e8ff',
+                                                    color: '#5b2182',
+                                                    fontWeight: 700,
+                                                    '&.Mui-focused, &.Mui-focusVisible, &[aria-selected="true"]': {
+                                                        bgcolor: '#e9d5ff'
+                                                    }
+                                                }
+                                            }
+                                        }}
                                         renderInput={(params) => (
                                             <TextField {...params} label="Payment method" variant="outlined" />
                                         )}
                                     />
-
-                                    <Autocomplete
+                                    {!usingCredit && <Autocomplete
                                         fullWidth
                                         sx={{ gridColumn: '1 / -1' }}
                                         options={compatiblePaymentAccounts}
@@ -1492,7 +1566,7 @@ const FinalizeShopOrder = () => {
                                         renderInput={(params) => (
                                             <TextField {...params} label="Account" variant="outlined" />
                                         )}
-                                    />
+                                    />}
 
                                     <FormControl fullWidth variant="outlined">
                                         <InputLabel htmlFor="payment-amount">Amount</InputLabel>
@@ -1502,7 +1576,8 @@ const FinalizeShopOrder = () => {
                                             name="amount"
                                             onChange={onChangeAmount}
                                             value={modeOfPayment.amount}
-                                            error={errorStock}
+                                            error={errorStock || (usingCredit && enteredPaymentAmount > creditLimit)}
+                                            inputProps={{ min: 0.01, step: 0.01, max: usingCredit ? creditLimit : undefined }}
                                             startAdornment={<InputAdornment position="start">PHP</InputAdornment>}
                                         />
                                     </FormControl>
@@ -1516,7 +1591,13 @@ const FinalizeShopOrder = () => {
                                         InputLabelProps={{ shrink: true }}
                                     />
 
-                                    {excessAmount > 0 &&
+                                    {usingCredit && enteredPaymentAmount > 0 && enteredPaymentAmount <= creditLimit && (
+                                        <Typography variant="body2" color="text.secondary" sx={{ gridColumn: '1 / -1' }}>
+                                            Order balance after applying credit: {numberFormat(currentOrderBalance - enteredPaymentAmount)}.
+                                        </Typography>
+                                    )}
+
+                                    {!usingCredit && excessAmount > 0 &&
                                         <Box sx={{ gridColumn: '1 / -1', border: '1px solid #f0c36d', bgcolor: '#fffaf0', borderRadius: 2, p: 2 }}>
                                             <Stack spacing={2}>
                                                 <Box>
@@ -1535,10 +1616,7 @@ const FinalizeShopOrder = () => {
                                                             onChange={(event) => setExcessPurpose(event.target.value)}
                                                         >
                                                             <MenuItem value="delivery_fee">Delivery fee collected for provider</MenuItem>
-                                                            <MenuItem value="refundable_overpayment" disabled>
-                                                                Refundable customer overpayment — unavailable for now
-                                                            </MenuItem>
-                                                            <MenuItem value="other">Other customer funds payable</MenuItem>
+                                                            <MenuItem value="customer_credit">Keep as Customer Credit</MenuItem>
                                                         </Select>
                                                     </FormControl>
                                                     <TextField
@@ -1583,7 +1661,9 @@ const FinalizeShopOrder = () => {
                                                     />
                                                 </Box>
                                                 <Alert severity="info">
-                                                    This {numberFormat(excessAmount)} is held as a payable, not sales revenue and not an automatic customer refund.
+                                                    {excessPurpose === 'customer_credit'
+                                                        ? `${numberFormat(excessAmount)} will be available for this customer's future orders at this branch.`
+                                                        : `This ${numberFormat(excessAmount)} is held as a payable, not sales revenue and not an automatic customer refund.`}
                                                 </Alert>
                                             </Stack>
                                         </Box>
@@ -1591,7 +1671,9 @@ const FinalizeShopOrder = () => {
 
                                     <Button
                                         variant="contained"
-                                        disabled={submitLoadingAdd || errorStock || !selectedPaymentTerm || !selectedPaymentAccount || (excessAmount > 0 && excessPurpose === 'delivery_fee' && !excessProviderName.trim())}
+                                        disabled={submitLoadingAdd || errorStock || !selectedPaymentTerm || (usingCredit
+                                            ? creditLoading || enteredPaymentAmount <= 0 || enteredPaymentAmount > creditLimit
+                                            : !selectedPaymentAccount || (excessAmount > 0 && excessPurpose === 'delivery_fee' && !excessProviderName.trim()))}
                                         onClick={savePaymentType}
                                         size="large"
                                         startIcon={<PaymentIcon />}
@@ -1618,7 +1700,7 @@ const FinalizeShopOrder = () => {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {modeOfPaymentDTO.data.length === 0 && postedRefunds.length === 0 && (
+                                        {modeOfPaymentDTO.data.length === 0 && postedRefunds.length === 0 && creditEntries.length === 0 && (
                                             <TableRow>
                                                 <TableCell colSpan={4} align="center" sx={{ py: 5 }}>
                                                     <Typography sx={{ fontWeight: 600 }}>No payments added yet</Typography>
@@ -1666,6 +1748,14 @@ const FinalizeShopOrder = () => {
                                                 </TableCell>
                                                 <TableCell align="right">{formatPaymentDate(refund.refund_date)}</TableCell>
                                                 <TableCell />
+                                            </TableRow>
+                                        ))}
+                                        {creditEntries.map(entry => (
+                                            <TableRow key={`credit-${entry.id}`}>
+                                                <TableCell>Customer Credit</TableCell>
+                                                <TableCell align="right">{numberFormat(entry.amount)}</TableCell>
+                                                <TableCell align="right">{formatPaymentDate(entry.payment_date)}</TableCell>
+                                                <TableCell/>
                                             </TableRow>
                                         ))}
                                         <TableRow sx={{ bgcolor: '#f8fafc' }}>

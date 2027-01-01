@@ -192,9 +192,17 @@ const CompletedShopOrderTransaction = () => {
                             is_refund: true,
                         }));
 
+                    const creditPayments = (centralSummary.customer_credit_entries || []).map((credit) => ({
+                        id: `customer-credit-${credit.id}`,
+                        account_label: 'Customer Credit',
+                        created_at: credit.payment_date,
+                        amount: Number(credit.amount),
+                        is_central: true,
+                    }));
+
                     setModeOfPaymentDTO({
                         ...centralSummary,
-                        data: [...centralPayments, ...centralRefunds],
+                        data: [...centralPayments, ...creditPayments, ...centralRefunds],
                         total_payment: Number(centralSummary.total_payment || 0),
                         is_central: true,
                     });
