@@ -86,6 +86,7 @@ import ChecklistIcon from '@mui/icons-material/Checklist';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import moment from "moment";
 import useActiveShopColor from "../Shop/useActiveShopColor";
+import branchIcon from "../Shop/branchIcon";
 import appConfig from "../../config/appConfig";
 import "./DrawerNav.css";
 
@@ -1193,7 +1194,7 @@ export default function PersistentDrawerLeft() {
 
                     <div className="drawer-brand">
                         <span className="drawer-brand-mark">
-                            <img src="/mdr_nav_logo.png" alt="MDR" />
+                            <img src={branchIcon} alt="MDR" />
                         </span>
                         <span className="drawer-brand-copy">
                             <strong>{shopName}</strong>
@@ -1368,7 +1369,7 @@ export default function PersistentDrawerLeft() {
                 >
                     <div className="drawer-panel-brand">
                         <span className="drawer-panel-brand-mark">
-                            <img src="/mdr_nav_logo.png" alt="" />
+                            <img src={branchIcon} alt="" />
                         </span>
                         <span>
                             <strong>Workspace</strong>

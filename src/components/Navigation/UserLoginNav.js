@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import useActiveShopColor from "../Shop/useActiveShopColor";
+import branchIcon from "../Shop/branchIcon";
 import appConfig from "../../config/appConfig";
 import "./UserLoginNav.css";
 
@@ -15,7 +16,7 @@ const UserLoginNav = () => {
         <header className="public-nav" style={{ "--shop-color": shopColor }}>
             <div className="public-nav-inner">
                 <Link className="public-nav-brand" to="/login" aria-label={`${shopName} login`}>
-                    <span className="public-nav-logo" aria-hidden="true">M</span>
+                    <img className="public-nav-logo" src={branchIcon} alt="" />
                     <span className="public-nav-brand-copy">
                         <strong>{shopName}</strong>
                         <small>Operations Management System</small>

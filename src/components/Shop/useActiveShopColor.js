@@ -6,9 +6,10 @@ const branchColors = {
     "bakingstore-branch-2": "#005A9C",
 };
 
-const useActiveShopColor = () => normalizeShopColor(
+export const shopColor = normalizeShopColor(
     appConfig.shopColor,
     branchColors[appConfig.accountingSource] || "#35221c"
 );
 
+const useActiveShopColor = () => shopColor;
 export default useActiveShopColor;

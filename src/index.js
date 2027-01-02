@@ -6,6 +6,7 @@ import App from "./App";
 import axios from "axios";
 import { clearAuthSession } from "./components/User/authSession";
 import appConfig from "./config/appConfig";
+import branchIcon from "./components/Shop/branchIcon";
 
 axios.defaults.withCredentials = true;
 axios.defaults.headers.post['Content-Type'] = 'application/json';
@@ -46,8 +47,8 @@ if (appConfig.branchDisplayName) {
 }
 
 const branchFavicon = document.getElementById("branch-favicon");
-if (branchFavicon && appConfig.accountingSource === "bakingstore-branch-2") {
-  branchFavicon.href = `${process.env.PUBLIC_URL}/mdr-caloocan-red.png`;
+if (branchFavicon) {
+  branchFavicon.href = branchIcon;
 }
 
 const root = createRoot(document.getElementById("root"));

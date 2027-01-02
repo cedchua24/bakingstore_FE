@@ -58,11 +58,7 @@
     place-items: center;
     border: 1px solid rgba(255, 230, 198, 0.25);
     border-radius: 12px;
-    color: #3b251e;
-    background: linear-gradient(145deg, #ffe1b7, #d99551);
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.25rem;
-    font-weight: 800;
+    background: var(--shop-color);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.18);
 }
 
