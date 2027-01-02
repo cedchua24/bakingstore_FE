@@ -40,6 +40,7 @@ const appConfig = Object.freeze({
         "REACT_APP_ACCOUNTING_MASTER_SOURCE",
         "bakingstore"
     ),
+    shopColor: configuredValue("SHOP_COLOR", "REACT_APP_SHOP_COLOR"),
     branchDisplayName: configuredValue(
         "BRANCH_DISPLAY_NAME",
         "REACT_APP_BRANCH_DISPLAY_NAME",

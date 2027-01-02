@@ -18,6 +18,7 @@ window.__APP_CONFIG__ = {
   ACCOUNTING_SOURCE: "bakingstore-branch-1",
   ACCOUNTING_EXTERNAL_BRANCH_ID: "5",
   ACCOUNTING_MASTER_SOURCE: "bakingstore",
+  SHOP_COLOR: "#800080",
   BRANCH_DISPLAY_NAME: "MDR Commonwealth"
 };
 ```
@@ -32,7 +33,11 @@ Accounting API request and verifies them through `GET /integrations/shop-branch`
 | MDR Commonwealth | `bakingstore-branch-1` | `5` |
 | MDR Caloocan | `bakingstore-branch-2` | `8` |
 
-`BRANCH_DISPLAY_NAME` only controls frontend display text. Accounting returns
+`SHOP_COLOR` controls the theme and `BRANCH_DISPLAY_NAME` sets the navigation
+label. Both are read at startup without a database request or browser storage.
+If the color is omitted, Commonwealth defaults to `#800080` and Caloocan to
+`#005A9C`. Serve `config.js` with `Cache-Control: no-cache` so browsers
+revalidate it on reload. Accounting returns
 the accepted display name and Accounting branch from its database mapping.
 
 For Docker or Kubernetes, mount the branch-specific ConfigMap at the web
@@ -48,6 +53,7 @@ If `/config.js` does not define a value, the application falls back to:
 - `REACT_APP_ACCOUNTING_EXTERNAL_BRANCH_ID`
 - `REACT_APP_ACCOUNTING_MASTER_SOURCE`
 - `REACT_APP_BRANCH_DISPLAY_NAME`
+- `REACT_APP_SHOP_COLOR`
 
 Create React App embeds `REACT_APP_*` values during the build. Runtime
 `config.js` is therefore preferred when the same build serves multiple
@@ -63,8 +69,8 @@ The committed local template points to the local Operations API at
 Copy-Item public/config.local.example.js public/config.js -Force
 ```
 
-Refresh the browser after copying. `public/config.js` remains ignored by Git
-because each machine or hosted deployment can have different runtime values.
+Refresh the browser after copying. Git tracks `public/config.js`, so check the
+active branch and API URLs before deploying.
 
 For a local Caloocan frontend, copy `public/config.caloocan.local.example.js`
 instead. Never change individual service files when switching branches.

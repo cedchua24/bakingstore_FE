@@ -1,30 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import ShopService from "../Shop/ShopService";
 import useActiveShopColor from "../Shop/useActiveShopColor";
 import appConfig from "../../config/appConfig";
 import "./UserLoginNav.css";
 
 const UserLoginNav = () => {
     const location = useLocation();
-    const [shopName, setShopName] = useState(appConfig.branchDisplayName);
+    const shopName = appConfig.branchDisplayName;
     const shopColor = useActiveShopColor();
-
-    useEffect(() => {
-        ShopService.fetchShopActive()
-            .then((response) => {
-                const payload = response.data?.data || response.data;
-                const activeShop = Array.isArray(payload) ? payload[0] : payload;
-
-                if (activeShop?.shop_name) {
-                    setShopName(activeShop.shop_name);
-                }
-
-            })
-            .catch((error) => {
-                console.error("Unable to load the active shop name.", error);
-            });
-    }, []);
 
     const isLoginPage = location.pathname === "/" || location.pathname === "/login" || location.pathname === "/staff-login";
 

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import * as React from 'react';
 import { styled, useTheme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
@@ -85,7 +85,6 @@ import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import moment from "moment";
-import ShopService from "../Shop/ShopService";
 import useActiveShopColor from "../Shop/useActiveShopColor";
 import appConfig from "../../config/appConfig";
 import "./DrawerNav.css";
@@ -162,23 +161,8 @@ export default function PersistentDrawerLeft() {
 
     const navigate = useNavigate();
     const [open, setOpen] = React.useState(false);
-    const [shopName, setShopName] = useState(appConfig.branchDisplayName);
+    const shopName = appConfig.branchDisplayName;
     const shopColor = useActiveShopColor();
-
-    useEffect(() => {
-        let active = true;
-        ShopService.fetchShopActive()
-            .then(({ data }) => {
-                const shops = data?.data || data;
-                const shop = Array.isArray(shops) ? shops[0] : shops;
-                if (active && shop?.shop_name) {
-                    setShopName(shop.shop_name);
-                }
-            })
-            .catch((error) => console.error("Unable to load the active shop name.", error));
-
-        return () => { active = false; };
-    }, []);
 
     const [open1, setOpen1] = React.useState(false);
     const handleClick1 = () => {
